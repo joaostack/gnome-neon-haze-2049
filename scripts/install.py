@@ -38,7 +38,7 @@ BACKUP = STATE / "neon-haze-2049" / "backups" / STAMP
 # Menu order also determines the default for an unattended install.
 THEMES = {
     # label, folder color, accent, highlight, background, extra wallpapers
-    "classic": ("Neon Haze Noir", "Laranja", "#ffb86c", "#77dde0", "#10151d", ("monsoon", "eclipse")),
+    "classic": ("Neon Haze Noir", "Laranja", "#ffb86c", "#77dde0", "#10151d", ("monsoon", "eclipse", "original")),
     "matrix": ("Matrix Black", "Verde", "#50fa90", "#47e1b1", "#0b0e0c", ("relay", "signal")),
     "arctic": ("Arctic Pulse", "Azul", "#74caff", "#bdefff", "#0b1625", ()),
     "sakura": ("Sakura Dusk", "Rosa", "#ff91bd", "#ffd5dc", "#21131e", ()),
@@ -58,7 +58,19 @@ class Theme:
         self.slug = self.label.lower().replace(" ", "-")
         self.palette = "NeonHaze-Noir" if name == "classic" else self.label.replace(" ", "-")
         self.wallpapers = ("default", *extra)
-        self.default_file = "wallpaper.png" if name == "classic" else f"{name}.png"
+        self.default_file = "cyberpunk.jpg" if name == "classic" else f"{name}.png"
+
+    def wallpaper_source(self, choice):
+        if choice == "default":
+            return self.assets / ("cyberpunk.jpg" if self.name == "classic" else "wallpaper.png")
+        if choice == "original" and self.name == "classic":
+            return self.assets / "wallpaper.png"
+        return self.assets / "wallpapers" / f"{choice}.png"
+
+    def wallpaper_label(self, choice):
+        if choice == "default":
+            return "Cyberpunk" if self.name == "classic" else "Original"
+        return choice.title()
 
 
 def colored(text, color, bold=False):
@@ -116,7 +128,7 @@ def choose_wallpaper(theme, requested, interactive):
         return "default"
     print(colored(f"\n  {theme.label}  /  Papel de parede", theme.accent, True))
     for number, name in enumerate(theme.wallpapers, 1):
-        print(f"  {number}  {name.title() if number > 1 else 'Original (padrão)'}")
+        print(f"  {number}  {theme.wallpaper_label(name)}" + (" (padrão)" if number == 1 else ""))
     while True:
         choice = prompt("  Fundo [1] › ") or "1"
         if choice == "q":
@@ -127,12 +139,8 @@ def choose_wallpaper(theme, requested, interactive):
 
 
 def install_wallpaper(theme, choice):
-    if choice == "default":
-        source = theme.assets / "wallpaper.png"
-        name = theme.default_file
-    else:
-        source = theme.assets / "wallpapers" / f"{choice}.png"
-        name = f"{theme.slug}-{choice}.png"
+    source = theme.wallpaper_source(choice)
+    name = theme.default_file if choice == "default" else f"{theme.slug}-{choice}{source.suffix}"
     target = DATA / "neon-haze-2049" / name
     put(source, target)
     return target
@@ -673,9 +681,15 @@ def configure_gdm(theme, wallpaper):
         run("sudo", "cp", "-a", target, dest + "/")
     run("sudo", "install", "-D", "-m", "0644", str(ASSETS/"gdm-logo.png"),
         "/usr/local/share/neon-haze-2049/gdm-logo.png")
-    run("sudo", "install", "-D", "-m", "0644", str(wallpaper),
-        "/usr/local/share/neon-haze-2049/wallpaper.png")
-    run("sudo", "install", "-D", "-m", "0644", str(theme.config / "gdm/90-neon-haze"), target)
+    wallpaper_target = f"/usr/local/share/neon-haze-2049/wallpaper{wallpaper.suffix}"
+    run("sudo", "install", "-D", "-m", "0644", str(wallpaper), wallpaper_target)
+    # The greeter must use the real image format, including the new JPEG default.
+    with tempfile.TemporaryDirectory() as temp:
+        config = Path(temp) / "90-neon-haze"
+        content = (theme.config / "gdm/90-neon-haze").read_text().replace(
+            "/usr/local/share/neon-haze-2049/wallpaper.png", wallpaper_target)
+        config.write_text(content, encoding="utf-8")
+        run("sudo", "install", "-D", "-m", "0644", str(config), target)
     run("sudo", "dconf", "update")
     print("GDM appearance configuration installed; takes effect on the next greeter session.")
 
@@ -822,6 +836,7 @@ def clean_assets():
         archive_theme_file(folder / theme.default_file)
         for choice in theme.wallpapers[1:]:
             archive_theme_file(folder / f"{theme.slug}-{choice}.png")
+    archive_theme_file(folder / "wallpaper.png")  # Legacy classic default.
     # Earlier releases marked local Hatter copies. Leave user installations alone.
     for legacy in icons.glob("Hatter-*"):
         if (legacy / ICON_MARKER).is_file():
@@ -851,7 +866,7 @@ def clean_gdm():
     for file in [target, *sorted(target.parent.glob("90-neon-haze.backup-*"))]:
         if file.is_file() and not file.is_symlink():
             run("sudo", "mv", str(file), dest + "/")
-    for name in ("wallpaper.png", "gdm-logo.png"):
+    for name in ("wallpaper.png", "wallpaper.jpg", "gdm-logo.png"):
         file = Path("/usr/local/share/neon-haze-2049") / name
         if file.is_file() and not file.is_symlink():
             run("sudo", "mv", str(file), dest + "/")
@@ -912,7 +927,7 @@ def main():
     mode = p.add_mutually_exclusive_group()
     mode.add_argument("--uninstall", action="store_true", help="back up installed themes and restore GNOME defaults")
     mode.add_argument("--wallpaper-only", action="store_true", help="only change the desktop wallpaper")
-    p.add_argument("--wallpaper", help="default, classic: monsoon/eclipse, matrix: relay/signal")
+    p.add_argument("--wallpaper", help="default, classic: monsoon/eclipse/original, matrix: relay/signal")
     mode.add_argument("--icons-only", action="store_true", help="install only icons and cursor")
     mode.add_argument("--browsers-only", action="store_true", help="only install browser themes")
     p.add_argument("--skip-browsers", action="store_true")
@@ -943,7 +958,7 @@ def main():
             choice = choose_wallpaper(theme, args.wallpaper, not args.theme and sys.stdin.isatty())
         except ValueError as error:
             p.error(str(error))
-        print("  Fundo ·", "Original" if choice == "default" else choice.title())
+        print("  Fundo ·", theme.wallpaper_label(choice))
     plan = ("Só papel de parede" if args.wallpaper_only else
             "Ícones Papirus-Dark e cursor" if args.icons_only else
             "Navegadores" if args.browsers_only else "Instalação completa")

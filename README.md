@@ -6,7 +6,9 @@
 
 **A futuristic GNOME customization** · Fedora / Ubuntu / Debian / Arch · Noir / cyberpunk
 
-![Neon Haze 2049 wallpaper](assets/wallpaper.png)
+![Neon Haze Noir desktop on Fedora GNOME with a transparent panel, Ptyxis and Fastfetch](assets/desktop-preview.png)
+
+*Neon Haze Noir running on @joaostack's Fedora desktop.*
 
 Original desktop concept by **Jarvis (OpenAI)** for **@joaostack**.
 
@@ -63,8 +65,8 @@ bash install.sh --theme matrix
 bash install.sh --theme matrix --icons-only
 ```
 
-**Matrix Black** uses a matte graphite desktop, green digital rain, a solid
-48 px dock, a dark panel, green Astra Monitor indicators, Papirus-Dark icons with green folders,
+**Matrix Black** uses a matte graphite desktop, green digital rain, a
+48 px dock, a transparent panel with dark indicator capsules, green Astra Monitor indicators, Papirus-Dark icons with green folders,
 a phosphor-green Matrix Black cursor with a graphite outline,
 and matching GTK, Ptyxis, VS Code and browser palettes. The optional GDM setup
 uses the Matrix wallpaper and green accent with the shared logo.
@@ -73,19 +75,26 @@ uses the Matrix wallpaper and green accent with the shared logo.
 
 ## Wallpaper gallery
 
-Classic and Matrix have three wallpapers each. Other themes use their own dedicated wallpaper. For classic and Matrix, press **Enter** for its original wallpaper or pick
-**2** or **3** below. With an explicit `--theme`, the original is selected
-unless you also specify `--wallpaper`. The optional GDM install uses the same image.
+Neon Haze Noir defaults to the Cyberpunk wallpaper shown in the desktop preview.
+Press **Enter** for the default, or select another wallpaper from the gallery.
+The original Noir artwork remains available as **Original**. Matrix has three
+wallpapers; the other themes keep their dedicated artwork. An explicit
+`--theme` uses that theme's default unless you specify `--wallpaper`. The optional
+GDM install uses the same image.
 
 | Neon Haze Noir | Matrix Black |
 | --- | --- |
+| 1 · Cyberpunk ![Cyberpunk wallpaper](assets/cyberpunk.jpg) | 1 · Matrix ![Matrix Black](themes/matrix/assets/wallpaper.png) |
 | 2 · Monsoon ![Rain over the city](assets/wallpapers/monsoon.png) | 2 · Relay ![Green portal](themes/matrix/assets/wallpapers/relay.png) |
 | 3 · Eclipse ![Amber skyline](assets/wallpapers/eclipse.png) | 3 · Signal ![Green wireframe ridges](themes/matrix/assets/wallpapers/signal.png) |
+| 4 · Original ![Original Noir artwork](assets/wallpaper.png) | |
 
 To change just the desktop wallpaper, run `bash install.sh --wallpaper-only`
 or select it directly:
 
 ```bash
+bash install.sh --theme classic --wallpaper-only # Cyberpunk default
+bash install.sh --theme classic --wallpaper original --wallpaper-only
 bash install.sh --theme classic --wallpaper monsoon --wallpaper-only
 bash install.sh --theme matrix --wallpaper signal --wallpaper-only
 ```
@@ -179,7 +188,9 @@ assets/
   rewaita/      original preset and preferences
   vscode/       declarative theme source + VSIX manifest
   icons.tar.gz  licensed icon and cursor snapshots (no icon cache)
-  wallpaper.png
+  cyberpunk.jpg   default Noir wallpaper
+  desktop-preview.png  actual Fedora desktop
+  wallpaper.png   original Noir wallpaper
   gdm-logo.png
 config/
   appearance.json
@@ -251,6 +262,7 @@ fresh-install visual check on each desktop remains pending.
 ## Credits & licensing
 
 - Original configuration, visuals, palette, theme and script: João / Jarvis (OpenAI). See LICENSE.
+- Desktop preview supplied by @joaostack. Cyberpunk 2077 wallpaper supplied by @joaostack; artwork belongs to its respective rights holders and is not covered by this repository's MIT license.
 - [Papirus](https://github.com/PapirusDevelopmentTeam/papirus-icon-theme) at e37bfc3183379430e26bf46769c7e8cd715a8c10. Each bundle includes unmodified folder SVGs under standard icon names, AUTHORS and LICENSE (GPLv3).
 - All seven cursors: recolored Adwaita cursor artwork by the [GNOME Project](https://www.gnome.org/), CC BY-SA 3.0; original shapes, modified colors, original notices included in archive. Modifications distributed under the same CC BY-SA license.
 - [Space Grotesk](https://github.com/floriankarsten/space-grotesk) and [JetBrains Nerd Font](https://github.com/ryanoasis/nerd-fonts) v3.5.1: OFL notices included beside fonts; non-Mono variant intentional.

@@ -76,7 +76,7 @@ class ThemeTests(unittest.TestCase):
             profile = read(t.config / "appearance.json")
             self.assertEqual(profile["ptyxis-profile"]["palette"], repr(t.palette))
             self.assertTrue((t.assets / f"ptyxis/{t.palette}.palette").is_file())
-            self.assertTrue((t.assets / "wallpaper.png").is_file())
+            self.assertTrue(t.wallpaper_source("default").is_file())
             prefs = read(t.assets / "rewaita/prefs.json")
             self.assertEqual(prefs["dark-theme"], t.label + ".css")
             self.assertEqual(prefs["accent"], profile["org.gnome.desktop.interface"]["accent-color"])
@@ -211,6 +211,32 @@ class ThemeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             installer.choose_wallpaper(theme, "eclipse", False)
 
+    def test_classic_wallpaper_default_and_original(self):
+        theme = installer.Theme("classic")
+        self.assertEqual(theme.default_file, "cyberpunk.jpg")
+        self.assertEqual(theme.wallpaper_source("default"), ROOT / "assets/cyberpunk.jpg")
+        self.assertEqual(theme.wallpaper_source("original"), ROOT / "assets/wallpaper.png")
+        self.assertEqual(installer.choose_wallpaper(theme, "original", False), "original")
+        self.assertIn("assets/desktop-preview.png", (ROOT / "README.md").read_text())
+        self.assertTrue((ROOT / "assets/desktop-preview.png").is_file())
+
+    def test_gdm_wallpaper_uses_real_extension(self):
+        original_read = Path.read_text
+        commands = []
+        def read(path, *args, **kwargs):
+            if path == Path("/etc/dconf/profile/gdm"):
+                return "system-db:gdm"
+            return original_read(path, *args, **kwargs)
+        def run(*args, **kwargs):
+            commands.append(args)
+            if args[-1] == "/etc/dconf/db/gdm.d/90-neon-haze" and args[1] == "install":
+                self.assertIn("wallpaper.jpg", Path(args[-2]).read_text())
+        with patch.object(Path, "exists", return_value=True), \
+                patch.object(Path, "read_text", read), patch.object(installer, "run", side_effect=run):
+            installer.configure_gdm(installer.Theme("classic"), ROOT / "assets/cyberpunk.jpg")
+        self.assertTrue(any(args[-1] == "/usr/local/share/neon-haze-2049/wallpaper.jpg"
+                            for args in commands))
+
     def test_wallpaper_only(self):
         with tempfile.TemporaryDirectory() as temp, \
                 patch.object(installer, "DATA", Path(temp)), \
@@ -231,6 +257,11 @@ class ThemeTests(unittest.TestCase):
                     run.reset_mock()
             images = list((Path(temp) / "neon-haze-2049").glob("*.png"))
             self.assertEqual(len(images), 11)
+            jpg = Path(temp) / "neon-haze-2049/cyberpunk.jpg"
+            self.assertEqual(jpg.read_bytes(), (ROOT / "assets/cyberpunk.jpg").read_bytes())
+            self.assertEqual(jpg.read_bytes()[:3], b"\xff\xd8\xff")
+            self.assertEqual((Path(temp) / "neon-haze-2049/neon-haze-noir-original.png").read_bytes(),
+                             (ROOT / "assets/wallpaper.png").read_bytes())
             for image in images:
                 with image.open("rb") as stream:
                     self.assertEqual(stream.read(8), b"\x89PNG\r\n\x1a\n")
