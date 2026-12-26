@@ -128,11 +128,12 @@ def install_packages():
         run("sudo", "dnf", "install", "-y", *missing)
 
 
-def install_assets(theme):
+def install_icons(theme):
     icons = DATA / "icons"
     icons.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as temp:
-        with tarfile.open(ASSETS / "icons.tar.gz") as archive:
+        bundle = "icons.tar.xz" if theme.matrix else "icons.tar.gz"
+        with tarfile.open(theme.assets / bundle) as archive:
             archive.extractall(temp, filter="data")
         for source in Path(temp).iterdir():
             dest = icons / source.name
@@ -145,6 +146,17 @@ def install_assets(theme):
             shutil.move(str(source), str(dest))
             if shutil.which("gtk-update-icon-cache"):
                 run("gtk-update-icon-cache", "-f", "-t", str(dest), check=False, capture=True)
+
+
+def apply_icons(theme):
+    schema = "org.gnome.desktop.interface"
+    interface = read_json(theme.config / "appearance.json")[schema]
+    snapshot_dconf("/org/gnome/desktop/interface/")
+    settings(schema, {k: interface[k] for k in ("icon-theme", "cursor-theme", "cursor-size")})
+
+
+def install_assets(theme):
+    install_icons(theme)
     for folder in (ASSETS / "fonts").iterdir():
         for font in folder.iterdir():
             put(font, DATA / "fonts" / ("NeonHaze-2049-" + folder.name) / font.name)
@@ -396,13 +408,18 @@ def configure_gdm(theme):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--dry-run", action="store_true", help="describe changes without writing")
-    p.add_argument("--browsers-only", action="store_true", help="only install browser themes")
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--icons-only", action="store_true", help="install only icons and cursor")
+    mode.add_argument("--browsers-only", action="store_true", help="only install browser themes")
     p.add_argument("--skip-browsers", action="store_true")
     p.add_argument("--gdm", action="store_true", help="opt in to supported GDM appearance settings")
     p.add_argument("--theme", choices=("classic", "matrix"), help="select a theme without the menu")
     args = p.parse_args()
+    if args.icons_only and args.gdm:
+        p.error("--icons-only cannot be combined with --gdm")
     theme = Theme(choose_theme(args.theme))
-    plan = ("browser themes" if args.browsers_only else
+    plan = ("icons and cursor" if args.icons_only else
+            "browser themes" if args.browsers_only else
             "Fedora packages, fonts, cursor/icons, wallpaper, Rewaita, Flatpak, GNOME extensions, Ptyxis, VS Code"
             + ("" if args.skip_browsers else " and browsers"))
     print(f"Neon Haze 2049 / {theme.label}:", plan)
@@ -412,7 +429,10 @@ def main():
     if os.geteuid() == 0:
         raise SystemExit("Run as your normal GNOME user, not root.")
     BACKUP.mkdir(parents=True)
-    if args.browsers_only:
+    if args.icons_only:
+        install_icons(theme)
+        apply_icons(theme)
+    elif args.browsers_only:
         configure_browsers(theme)
     else:
         if not Path("/etc/fedora-release").exists():

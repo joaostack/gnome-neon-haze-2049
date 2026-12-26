@@ -3,10 +3,10 @@
     "accent-color": "'green'",
     "color-scheme": "'prefer-dark'",
     "cursor-size": "24",
-    "cursor-theme": "'Adwaita'",
+    "cursor-theme": "'Matrix-Black-Cursor'",
     "font-name": "'Space Grotesk Medium 11'",
     "gtk-theme": "'adw-gtk3-dark'",
-    "icon-theme": "'Adwaita'",
+    "icon-theme": "'Tela-green-dark'",
     "monospace-font-name": "'JetBrainsMono Nerd Font 12'"
   },
   "org.gnome.Ptyxis": {

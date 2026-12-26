@@ -21,10 +21,13 @@ the installer with the other choice. Reload the unpacked Chromium theme if neede
 bash install.sh --theme classic
 bash install.sh --theme matrix --dry-run
 bash install.sh --theme matrix
+# Update only icons and cursor on an existing desktop
+bash install.sh --theme matrix --icons-only
 ```
 
 **Matrix Black** uses a matte graphite desktop, green digital rain, a solid
-48 px dock, a dark panel, green Astra Monitor indicators, Adwaita icons and cursor,
+48 px dock, a dark panel, green Astra Monitor indicators, Tela Green Dark icons,
+a phosphor-green Matrix Black cursor with a graphite outline,
 and matching GTK, Ptyxis, VS Code and browser palettes. The optional GDM setup
 uses the Matrix wallpaper and green accent with the shared logo.
 
@@ -142,8 +145,8 @@ fresh-install visual check remains to be done on another Fedora VM.
 
 - Original configuration, visuals, palette, theme and script: João / Jarvis (OpenAI). See LICENSE.
 - [Candy Icons](https://github.com/EliverLara/candy-icons) at 750fe2ca7909a721179ec34336042b15808d8ab9 (GPL; included LICENSE, terminal alias added).
-- [Tela Icon Theme](https://github.com/vinceliuice/Tela-icon-theme) at a1fffc5bfab716bd022dd228ee96fe3965cdb33d (GPL; included AUTHORS/COPYING; orange variant).
-- Amber cursor: recolored Adwaita cursor artwork by the [GNOME Project](https://www.gnome.org/), CC BY-SA 3.0; original shapes, modified colors, original notices included in archive. Modifications distributed under the same CC BY-SA license.
+- [Tela Icon Theme](https://github.com/vinceliuice/Tela-icon-theme) at a1fffc5bfab716bd022dd228ee96fe3965cdb33d (GPL; included AUTHORS/COPYING; orange and green variants). The green bundle adds a missing symbolic add-on alias.
+- Amber and Matrix Black cursors: recolored Adwaita cursor artwork by the [GNOME Project](https://www.gnome.org/), CC BY-SA 3.0; original shapes, modified colors, original notices included in archive. Modifications distributed under the same CC BY-SA license.
 - [Space Grotesk](https://github.com/floriankarsten/space-grotesk) and [JetBrains Nerd Font](https://github.com/ryanoasis/nerd-fonts) v3.5.1: OFL notices included beside fonts; non-Mono variant intentional.
 - [Rewaita](https://github.com/swordpuffin/rewaita) handles GTK theming. Extensions are installed directly from [GNOME Extensions](https://extensions.gnome.org/), under their respective upstream licenses, not republished here.
 

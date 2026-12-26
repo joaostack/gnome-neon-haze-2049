@@ -68,3 +68,27 @@ class ThemeTests(unittest.TestCase):
                 installer.configure_vscode(t)
                 settings = installer.read_json(Path(temp) / "Code/User/settings.json")
                 self.assertEqual(settings["workbench.colorTheme"], t.label)
+
+    def test_matrix_icons_only(self):
+        with tempfile.TemporaryDirectory() as temp, \
+                patch.object(installer, "DATA", Path(temp)), \
+                patch.object(installer, "BACKUP", Path(temp) / "backup"), \
+                patch.object(installer, "snapshot_dconf"), \
+                patch.object(installer, "settings") as settings, \
+                patch.object(installer.os, "geteuid", return_value=1000), \
+                patch.object(installer.sys, "argv", ["install.py", "--theme", "matrix", "--icons-only"]):
+            installer.main()
+            settings.assert_called_once_with("org.gnome.desktop.interface", {
+                "icon-theme": "'Tela-green-dark'",
+                "cursor-theme": "'Matrix-Black-Cursor'",
+                "cursor-size": "24",
+            })
+            icons = Path(temp) / "icons"
+            self.assertEqual({p.name for p in icons.iterdir()},
+                             {"Tela-green", "Tela-green-dark", "Matrix-Black-Cursor"})
+            for name in ("org.gnome.Ptyxis", "org.gnome.Nautilus", "firefox", "code"):
+                self.assertTrue((icons / f"Tela-green-dark/scalable/apps/{name}.svg").is_file())
+            for name in ("default", "left_ptr", "text", "pointer", "wait", "nwse-resize"):
+                data = (icons / "Matrix-Black-Cursor/cursors" / name).read_bytes()
+                self.assertEqual(data[:4], b"Xcur")
+                self.assertIn(bytes.fromhex("90fa50ff"), data)
