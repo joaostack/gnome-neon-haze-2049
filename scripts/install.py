@@ -45,7 +45,7 @@ class Theme:
         self.accent = "#50fa90" if self.matrix else "#ffb86c"
 
 
-def choose_theme(requested):
+def choose_theme(requested, allow_cleanup=True):
     if requested:
         return requested
     if not sys.stdin.isatty():
@@ -53,14 +53,18 @@ def choose_theme(requested):
     print("\n  NEON HAZE 2049  /  GNOME\n")
     print("  1  Clássico (padrão)   · Neon Haze Noir, âmbar e ciano")
     print("  2  Matrix Black        · Preto fosco e verde fósforo\n")
+    if allow_cleanup:
+        print("  3  Desinstalar os dois temas e restaurar o GNOME padrão\n")
     while True:
         try:
             choice = input("Escolha [1]: ").strip()
         except (EOFError, KeyboardInterrupt):
             raise SystemExit("\nInstalação cancelada.") from None
+        if allow_cleanup and choice == "3":
+            return "uninstall"
         if choice in ("", "1", "2"):
             return "matrix" if choice == "2" else "classic"
-        print("Opção inválida. Digite 1 ou 2.")
+        print("Opção inválida. Digite 1, 2 ou 3." if allow_cleanup else "Opção inválida. Digite 1 ou 2.")
 
 
 def choose_wallpaper(theme, requested, interactive):
@@ -280,6 +284,9 @@ def install_extensions(theme):
                     if meta["uuid"] != uuid or major not in [str(v).split(".")[0] for v in meta["shell-version"]]:
                         raise RuntimeError(f"Incompatible extension archive: {uuid}")
                 run("gnome-extensions", "install", str(file))
+                marker = STATE / "neon-haze-2049/installed-extensions" / uuid
+                marker.parent.mkdir(parents=True, exist_ok=True)
+                marker.touch()
         enabled.append(uuid)
     snapshot_dconf("/org/gnome/shell/")
     for file in sorted((CONFIG / "extensions").glob("*.ini")):
@@ -313,11 +320,12 @@ def apply_appearance(wallpaper, theme):
         settings(f"org.gnome.Ptyxis.Profile:/org/gnome/Ptyxis/Profiles/{uuid}/", c["ptyxis-profile"])
 
 
-def patch_jsonc(text, updates):
+def patch_jsonc(text, updates, *, remove_matching=False):
     """Replace root-level string settings without stripping existing comments."""
     decoder = json.JSONDecoder()
     # JSONC token scanner: quoted strings, comments, punctuation and scalar tokens.
-    tokens = list(re.finditer(r'//[^\n]*|/\*[\s\S]*?\*/|"(?:\\.|[^"\\])*"|[{}\[\]:,]|[^\s{}\[\]:,]+', text))
+    scanner = re.compile(r'//[^\n]*|/\*[\s\S]*?\*/|"(?:\\.|[^"\\])*"|[{}\[\]:,]|[^\s{}\[\]:,]+')
+    tokens = list(scanner.finditer(text))
     depth, changes, seen, close = 0, [], set(), None
     tokens = [m for m in tokens if not m.group().startswith(("//", "/*"))]
     for i, token in enumerate(tokens):
@@ -331,19 +339,32 @@ def patch_jsonc(text, updates):
             key = decoder.decode(s)
             if key in updates:
                 value = tokens[i+2]
+                if remove_matching:
+                    if value.group().startswith('"') and decoder.decode(value.group()) in updates[key]:
+                        end = value.end()
+                        if i+3 < len(tokens) and tokens[i+3].group() == ",":
+                            changes.append((tokens[i+3].start(), tokens[i+3].end(), ""))
+                        changes.append((token.start(), end, ""))
+                    continue
                 if not value.group().startswith('"'):
                     raise ValueError(f"Existing {key} is not a string")
                 changes.append((value.start(), value.end(), json.dumps(updates[key])))
                 seen.add(key)
     if close is None: raise ValueError("Expected JSONC object")
     missing = {k:v for k,v in updates.items() if k not in seen}
-    if missing:
+    if missing and not remove_matching:
         prior = [m for m in tokens if m.end() <= close]
         comma = "" if prior[-1].group() in ("{", ",") else ","
         block = comma + "\n" + ",\n".join("  "+json.dumps(k)+": "+json.dumps(v) for k,v in missing.items()) + "\n"
         changes.append((close, close, block))
     for a,b,value in sorted(changes, reverse=True):
         text = text[:a] + value + text[b:]
+    if remove_matching and changes:
+        # The last removed property may leave a comma after an earlier property.
+        remaining = [m for m in scanner.finditer(text) if not m.group().startswith(("//", "/*"))]
+        if len(remaining) > 1 and remaining[-2].group() == ",":
+            comma = remaining[-2]
+            text = text[:comma.start()] + text[comma.end():]
     return text
 
 
@@ -440,10 +461,225 @@ def configure_gdm(theme, wallpaper):
     print("GDM appearance configuration installed; takes effect on the next greeter session.")
 
 
+def reset_desktop():
+    """Reset the installer's keys, never whole dconf trees."""
+    appearance = read_json(CONFIG / "appearance.json")
+    interface = "/org/gnome/desktop/interface/"
+    background = "/org/gnome/desktop/background/"
+    terminal = "/org/gnome/Ptyxis/"
+    shell = "/org/gnome/shell/"
+    for path in (interface, background, terminal, shell):
+        snapshot_dconf(path)
+
+    managed = {e["uuid"] for e in read_json(CONFIG / "extensions.json")}
+    raw = run("gsettings", "get", "org.gnome.shell", "enabled-extensions", capture=True).stdout.strip()
+    enabled = ast.literal_eval(raw.removeprefix("@as "))
+    keep = [uuid for uuid in enabled if uuid not in managed]
+    if keep != enabled:
+        run("gsettings", "set", "org.gnome.shell", "enabled-extensions", repr(keep))
+
+    keys = [interface + key for key in appearance["org.gnome.desktop.interface"]]
+    keys += [background + key for key in ("picture-uri", "picture-uri-dark")]
+    keys.append(shell + "extensions/user-theme/name")
+    keys += [terminal + key for key in appearance["org.gnome.Ptyxis"]]
+    profiles = run("dconf", "list", terminal + "Profiles/", capture=True).stdout.splitlines()
+    for profile in profiles:
+        if not re.fullmatch(r"[a-zA-Z0-9_-]+/", profile):
+            continue
+        path = terminal + "Profiles/" + profile
+        palette = run("dconf", "read", path + "palette", capture=True).stdout.strip()
+        if palette in ("'Matrix-Black'", "'NeonHaze-Noir'", "'NeonHaze-2049'"):
+            keys += [path + key for key in appearance["ptyxis-profile"]]
+    for file in sorted((CONFIG / "extensions").glob("*.ini")):
+        cfg = configparser.ConfigParser(interpolation=None)
+        cfg.optionxform = str
+        cfg.read(file)
+        for section in cfg.sections():
+            prefix = shell + "extensions/" + file.stem + "/"
+            if section != "/":
+                prefix += section + "/"
+            keys += [prefix + key for key in cfg[section]]
+    for key in keys:
+        run("dconf", "reset", key)
+
+
+def archive_theme_file(path):
+    """Move only known paths to this uninstall's backup, never follow a link."""
+    if not path.exists() or path.is_symlink():
+        return
+    if not path.is_relative_to(HOME) or path.resolve() != path.absolute():
+        print("Skipped redirected path:", path)
+        return
+    dest = BACKUP / "removed" / path.relative_to(HOME)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    shutil.move(str(path), str(dest))
+
+
+def edit_theme_file(path, transform):
+    if not path.is_file() or path.resolve() != path.absolute() or not path.is_relative_to(HOME):
+        return
+    old = path.read_text(encoding="utf-8")
+    new = transform(old)
+    if new == old:
+        return
+    if new.strip():
+        write(path, new)
+    else:
+        archive_theme_file(path)
+
+
+def clean_overrides(text, name):
+    section = ""
+    result = []
+    for line in text.splitlines(keepends=True):
+        if line.startswith("["):
+            section = line.strip()
+        if section == "[Context]" and line.startswith("filesystems=") and name in ("global", APP):
+            suffix = ":ro" if name == "global" else ""
+            managed = {f"xdg-config/gtk-{v}.0/{f}{suffix}" for v in ("3", "4") for f in GTK_FILES}
+            if name == APP:
+                managed |= {entry + ":rw" for entry in managed}
+            paths = line.strip().partition("=")[2].split(";")
+            if managed.intersection(paths):
+                keep = [entry for entry in paths if entry and entry not in managed]
+                line = "filesystems=" + ";".join(keep) + ";\n" if keep else ""
+        if (section == "[Environment]" and name == "io.github.gillesdegottex.FMIT"
+                and line.strip() == "QT_STYLE_OVERRIDE=Adwaita-Dark"):
+            continue
+        result.append(line)
+    return "".join(result)
+
+
+def clean_gtk():
+    appdata = HOME / ".var/app" / APP / "data"
+    labels = {"Neon Haze Noir.css", "Matrix Black.css"}
+    for version in ("3", "4"):
+        folder = CONF / f"gtk-{version}.0"
+        palette = folder / "rewaita.css"
+        if not palette.is_file() or palette.is_symlink():
+            continue
+        content = palette.read_text().lower()
+        if not any(bg in content and accent in content for bg, accent in
+                   (("#0b0e0c", "#50fa90"), ("#10151d", "#ffb86c"))):
+            continue
+        edit_theme_file(folder / "gtk.css", lambda s: re.sub(
+            r"""(?m)^[ \t]*@import\s+url\(["']rewaita\.css["']\);[ \t]*\n?""", "", s))
+        archive_theme_file(palette)
+    for label in labels:
+        archive_theme_file(appdata / "dark" / label)
+    prefs = appdata / "prefs.json"
+    if prefs.is_file() and not prefs.is_symlink():
+        current = read_json(prefs)
+        if current.get("dark-theme") in labels:
+            current["dark-theme"] = "default"
+            edit_theme_file(prefs, lambda _: json.dumps(current, indent=2) + "\n")
+    for name in ("global", APP, "io.github.gillesdegottex.FMIT"):
+        edit_theme_file(DATA / "flatpak/overrides" / name, lambda s: clean_overrides(s, name))
+
+
+def clean_assets():
+    for entry in read_json(CONFIG / "extensions.json"):
+        uuid = entry["uuid"]
+        marker = STATE / "neon-haze-2049/installed-extensions" / uuid
+        if marker.is_file() and not marker.is_symlink() and not entry["system"]:
+            archive_theme_file(DATA / "gnome-shell/extensions" / uuid)
+            archive_theme_file(marker)
+    for name in ("NeonHaze-2049-Cursor", "Matrix-Black-Cursor", "candy-icons",
+                 "Tela-orange-dark", "Tela-orange", "Tela-green-dark", "Tela-green"):
+        archive_theme_file(DATA / "icons" / name)
+    for name in ("NeonHaze-2049", "NeonHaze-2049-JetBrains", "NeonHaze-2049-SpaceGrotesk"):
+        archive_theme_file(DATA / "fonts" / name)
+    for name in ("NeonHaze-2049", "NeonHaze-Noir", "Matrix-Black"):
+        archive_theme_file(DATA / f"org.gnome.Ptyxis/palettes/{name}.palette")
+    folder = DATA / "neon-haze-2049"
+    for filename in ("wallpaper.png", "matrix.png", "chromium/manifest.json"):
+        archive_theme_file(folder / filename)
+    for theme in (Theme("classic"), Theme("matrix")):
+        for choice in theme.wallpapers[1:]:
+            archive_theme_file(folder / f"{theme.slug}-{choice}.png")
+    for profile in firefox_profiles():
+        chrome = profile / "chrome"
+        edit_theme_file(chrome / "userChrome.css",
+                        lambda s: s.replace('@import url("neon-haze.css");', ""))
+        archive_theme_file(chrome / "neon-haze.css")
+    if shutil.which("fc-cache"):
+        run("fc-cache", "-f", check=False)
+
+
+def clean_gdm():
+    target = Path("/etc/dconf/db/gdm.d/90-neon-haze")
+    if not target.is_file() or target.is_symlink():
+        return
+    if target.read_bytes() not in [(Theme(t).config / "gdm/90-neon-haze").read_bytes()
+                                   for t in ("classic", "matrix")]:
+        print("Preserved modified GDM configuration:", target)
+        return
+    # Keep backups outside gdm.d so dconf cannot reload the old keyfile.
+    dest = "/var/backups/neon-haze-2049/" + STAMP
+    run("sudo", "mkdir", "-p", dest)
+    for file in [target, *sorted(target.parent.glob("90-neon-haze.backup-*"))]:
+        if file.is_file() and not file.is_symlink():
+            run("sudo", "mv", str(file), dest + "/")
+    for name in ("wallpaper.png", "gdm-logo.png"):
+        file = Path("/usr/local/share/neon-haze-2049") / name
+        if file.is_file() and not file.is_symlink():
+            run("sudo", "mv", str(file), dest + "/")
+    run("sudo", "dconf", "update")
+
+
+def uninstall(dry_run):
+    print("Restaurar GNOME padrão: aparência, fontes, ícones, cursor, fundo e Ptyxis.")
+    print("Desativar extensões do pacote e arquivar as instaladas pelo script com registro.")
+    print("Limpar temas GTK, Firefox, Chromium e VS Code. Preferências pessoais fora do tema serão mantidas.")
+    print("GDM: remover a configuração do pacote se presente (sudo). Aplicativos serão mantidos.")
+    print("Backup:", BACKUP)
+    if dry_run:
+        print("No changes made.")
+        return
+    if os.geteuid() == 0:
+        raise SystemExit("Execute como usuário normal, não como root.")
+    if not sys.stdin.isatty():
+        raise SystemExit("A desinstalação exige confirmação em um terminal.")
+    try:
+        answer = input("Digite LIMPAR para confirmar ou Enter para cancelar: ").strip()
+    except (EOFError, KeyboardInterrupt):
+        answer = ""
+    if answer != "LIMPAR":
+        print("Cancelado.")
+        return
+    BACKUP.mkdir(mode=0o700, parents=True)
+    reset_desktop()
+    clean_gtk()
+    clean_assets()
+    try:
+        clean_vscode()
+    except ValueError as error:
+        print("VS Code settings left in place:", error)
+    clean_gdm()
+    print("Concluído. Reinicie os aplicativos e entre novamente na sessão GNOME.")
+    print("Se ativou um tema no Chromium, restaure o padrão em Configurações > Aparência.")
+
+
+def clean_vscode():
+    fonts = {"'JetBrainsMono Nerd Font', monospace"}
+    managed = {"workbench.colorTheme": {"Matrix Black", "Neon Haze Noir"},
+               "editor.fontFamily": fonts, "terminal.integrated.fontFamily": fonts}
+    edit_theme_file(CONF / "Code/User/settings.json",
+                    lambda text: patch_jsonc(text, managed, remove_matching=True) if text.strip() else text)
+    if shutil.which("code"):
+        installed = run("code", "--list-extensions", check=False, capture=True)
+        for name in ("jarvis.neon-haze-noir", "jarvis.matrix-black"):
+            if name in installed.stdout.lower().splitlines():
+                result = run("code", "--uninstall-extension", name, check=False)
+                if result.returncode:
+                    print("Could not uninstall VS Code theme:", name)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--dry-run", action="store_true", help="describe changes without writing")
     mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--uninstall", action="store_true", help="back up both themes and restore GNOME defaults")
     mode.add_argument("--wallpaper-only", action="store_true", help="only change the desktop wallpaper")
     p.add_argument("--wallpaper", help="default, classic: monsoon/eclipse, matrix: relay/signal")
     mode.add_argument("--icons-only", action="store_true", help="install only icons and cursor")
@@ -458,7 +694,15 @@ def main():
         p.error("--wallpaper-only cannot be combined with --gdm")
     if args.wallpaper and (args.icons_only or args.browsers_only):
         p.error("--wallpaper requires desktop installation or --wallpaper-only")
-    theme = Theme(choose_theme(args.theme))
+    partial = args.wallpaper_only or args.icons_only or args.browsers_only
+    install_flags = partial or args.gdm or args.skip_browsers or args.wallpaper is not None
+    if args.uninstall and (args.theme or install_flags):
+        p.error("--uninstall only accepts --dry-run")
+    selected = "uninstall" if args.uninstall else choose_theme(args.theme, not install_flags)
+    if selected == "uninstall":
+        uninstall(args.dry_run)
+        return
+    theme = Theme(selected)
     if not (args.icons_only or args.browsers_only):
         try:
             choice = choose_wallpaper(theme, args.wallpaper, not args.theme and sys.stdin.isatty())

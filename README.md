@@ -134,6 +134,35 @@ tests/
 install.sh
 ```
 
+## Uninstall and return to GNOME defaults
+
+Select **3** in the main menu or run:
+
+```bash
+bash install.sh --uninstall --dry-run
+bash install.sh --uninstall
+```
+
+Type **LIMPAR** in the terminal to proceed. Enter or Ctrl+C cancels at the
+confirmation. Close themed apps first, then sign out and back in afterwards.
+This removes both theme variants from the active desktop. GNOME uses your
+distribution's defaults for interface, fonts, icons, cursor and wallpaper.
+
+- The cleanup resets selected dconf keys, including bundled extension preferences
+  and the Shell user theme. It preserves other enabled extensions. It disables
+  bundled extensions and archives user copies recorded as newly installed by
+  this installer. Older installations have no ownership record, so their
+  extension files stay installed and disabled.
+- Theme files move to the timestamped backup under `removed/`. Edited files
+  and dconf snapshots use `files/` and `dconf/`. Backups are retained.
+- The cleanup removes matching GTK, Flatpak, Ptyxis, Firefox and VS Code
+  customizations. It keeps personal CSS, browser data, user.js, shared packages,
+  Flatpak apps and the Rewaita application. If you loaded the unpacked theme
+  in Chromium, reset it in Settings → Appearance.
+- If the bundled GDM configuration is present, sudo moves it and its project
+  assets to `/var/backups/neon-haze-2049/` and updates dconf. A modified GDM
+  configuration is left untouched.
+
 ## Backups, scope and tests
 
 Every install creates a timestamped backup under
