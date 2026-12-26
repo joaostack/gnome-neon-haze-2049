@@ -1,0 +1,74 @@
+{
+  "manifest_version": 3,
+  "name": "Ember Core",
+  "version": "1.0.0",
+  "description": "Ember Core for Chromium.",
+  "theme": {
+    "colors": {
+      "frame": [
+        32,
+        15,
+        20
+      ],
+      "frame_inactive": [
+        36,
+        16,
+        21
+      ],
+      "toolbar": [
+        39,
+        18,
+        23
+      ],
+      "tab_text": [
+        255,
+        100,
+        106
+      ],
+      "tab_background_text": [
+        255,
+        226,
+        227
+      ],
+      "bookmark_text": [
+        255,
+        226,
+        227
+      ],
+      "ntp_background": [
+        21,
+        10,
+        13
+      ],
+      "ntp_text": [
+        255,
+        226,
+        227
+      ],
+      "ntp_link": [
+        255,
+        186,
+        129
+      ],
+      "button_background": [
+        50,
+        22,
+        27
+      ],
+      "omnibox_background": [
+        21,
+        10,
+        13
+      ],
+      "omnibox_text": [
+        255,
+        226,
+        227
+      ]
+    },
+    "properties": {
+      "ntp_background_alignment": "center",
+      "ntp_background_repeat": "no-repeat"
+    }
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "manifest_version": 3,
+  "name": "Violet Orbit",
+  "version": "1.0.0",
+  "description": "Violet Orbit for Chromium.",
+  "theme": {
+    "colors": {
+      "frame": [
+        23,
+        19,
+        42
+      ],
+      "frame_inactive": [
+        26,
+        21,
+        46
+      ],
+      "toolbar": [
+        28,
+        23,
+        48
+      ],
+      "tab_text": [
+        186,
+        152,
+        255
+      ],
+      "tab_background_text": [
+        242,
+        235,
+        255
+      ],
+      "bookmark_text": [
+        242,
+        235,
+        255
+      ],
+      "ntp_background": [
+        15,
+        12,
+        27
+      ],
+      "ntp_text": [
+        242,
+        235,
+        255
+      ],
+      "ntp_link": [
+        128,
+        239,
+        255
+      ],
+      "button_background": [
+        36,
+        30,
+        60
+      ],
+      "omnibox_background": [
+        15,
+        12,
+        27
+      ],
+      "omnibox_text": [
+        242,
+        235,
+        255
+      ]
+    },
+    "properties": {
+      "ntp_background_alignment": "center",
+      "ntp_background_repeat": "no-repeat"
+    }
+  }
+}

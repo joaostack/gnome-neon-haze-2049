@@ -1,0 +1,23 @@
+{
+  "name": "sakura-dusk",
+  "displayName": "Sakura Dusk",
+  "description": "Sakura Dusk color theme for VS Code.",
+  "version": "0.0.1",
+  "publisher": "jarvis",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Themes"
+  ],
+  "contributes": {
+    "themes": [
+      {
+        "label": "Sakura Dusk",
+        "uiTheme": "vs-dark",
+        "path": "./themes/sakura-dusk-color-theme.json"
+      }
+    ]
+  },
+  "license": "MIT"
+}

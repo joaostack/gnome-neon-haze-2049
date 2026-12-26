@@ -1,0 +1,23 @@
+{
+  "name": "ember-core",
+  "displayName": "Ember Core",
+  "description": "Ember Core color theme for VS Code.",
+  "version": "0.0.1",
+  "publisher": "jarvis",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Themes"
+  ],
+  "contributes": {
+    "themes": [
+      {
+        "label": "Ember Core",
+        "uiTheme": "vs-dark",
+        "path": "./themes/ember-core-color-theme.json"
+      }
+    ]
+  },
+  "license": "MIT"
+}

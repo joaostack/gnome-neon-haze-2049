@@ -1,0 +1,23 @@
+{
+  "name": "abyss-tide",
+  "displayName": "Abyss Tide",
+  "description": "Abyss Tide color theme for VS Code.",
+  "version": "0.0.1",
+  "publisher": "jarvis",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Themes"
+  ],
+  "contributes": {
+    "themes": [
+      {
+        "label": "Abyss Tide",
+        "uiTheme": "vs-dark",
+        "path": "./themes/abyss-tide-color-theme.json"
+      }
+    ]
+  },
+  "license": "MIT"
+}

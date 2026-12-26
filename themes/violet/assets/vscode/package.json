@@ -1,0 +1,23 @@
+{
+  "name": "violet-orbit",
+  "displayName": "Violet Orbit",
+  "description": "Violet Orbit color theme for VS Code.",
+  "version": "0.0.1",
+  "publisher": "jarvis",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Themes"
+  ],
+  "contributes": {
+    "themes": [
+      {
+        "label": "Violet Orbit",
+        "uiTheme": "vs-dark",
+        "path": "./themes/violet-orbit-color-theme.json"
+      }
+    ]
+  },
+  "license": "MIT"
+}

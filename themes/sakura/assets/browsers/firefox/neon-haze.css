@@ -1,0 +1,24 @@
+/* Sakura Dusk - Firefox chrome only; no web content styling. */
+:root {
+  --toolbar-bgcolor: #281723 !important;
+  --toolbar-color: #ffeaf2 !important;
+  --lwt-accent-color: #21131e !important;
+  --lwt-text-color: #ffeaf2 !important;
+  --toolbar-field-background-color: #150c14 !important;
+  --toolbar-field-color: #ffeaf2 !important;
+  --toolbar-field-focus-background-color: #331d2b !important;
+  --toolbar-field-focus-color: #ffeaf2 !important;
+  --toolbar-field-focus-border-color: #ff91bd !important;
+  --toolbarbutton-icon-fill: #ffeaf2 !important;
+  --toolbarbutton-hover-background: #4c2c3d !important;
+  --toolbarbutton-active-background: #583245 !important;
+  --tab-selected-bgcolor: #331d2b !important;
+  --tab-selected-textcolor: #ff91bd !important;
+  --panel-background: #2d1a26 !important;
+  --panel-color: #ffeaf2 !important;
+  --panel-border-color: #4c2c3d !important;
+}
+#navigator-toolbox { background-color: #21131e !important; color: #ffeaf2 !important; }
+.tab-background[selected] { background-color: #331d2b !important; border-radius: 8px !important; }
+.tabbrowser-tab[selected] .tab-label { color: #ff91bd !important; }
+#urlbar-background { border-radius: 8px !important; }

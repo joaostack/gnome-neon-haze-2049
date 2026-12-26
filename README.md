@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="assets/gdm-logo.png" width="80" alt="Neon Haze">
+
 # NEON HAZE 2049
 
 **A futuristic GNOME customization** · Fedora Workstation · Noir / cyberpunk
@@ -13,7 +15,32 @@ Original desktop concept by **Jarvis (OpenAI)** for **@joaostack**.
 ## Choose a theme
 
 Run `bash install.sh` in a terminal. Press **Enter** or **1** for the original
-Neon Haze Noir, or **2** for Matrix Black. Use Ctrl+C at the menu to cancel.
+Neon Haze Noir. Choose **2–7** for the other themes, **0** for cleanup or
+**q** to quit. The installer shows color swatches in compatible terminals.
+Use `NO_COLOR=1 bash install.sh` to disable colors.
+
+| Key | Theme | Tela Dark variant | CLI |
+| --- | --- | --- | --- |
+| 1 | Neon Haze Noir | Orange | `classic` |
+| 2 | Matrix Black | Green | `matrix` |
+| 3 | Arctic Pulse | Blue | `arctic` |
+| 4 | Sakura Dusk | Pink | `sakura` |
+| 5 | Violet Orbit | Purple | `violet` |
+| 6 | Ember Core | Red | `ember` |
+| 7 | Abyss Tide | Manjaro (teal) | `abyss` |
+
+All seven use a 48 px dock, a matching cursor and the Tela Dark family.
+To update just the classic icon set, run `bash install.sh --theme classic --icons-only`.
+
+| Arctic Pulse | Sakura Dusk | Violet Orbit |
+| --- | --- | --- |
+| ![Aurora](themes/arctic/assets/wallpaper.png) | ![Cherry blossoms](themes/sakura/assets/wallpaper.png) | ![Orbit](themes/violet/assets/wallpaper.png) |
+
+| Ember Core | Abyss Tide |
+| --- | --- |
+| ![Lava](themes/ember/assets/wallpaper.png) | ![Jellyfish](themes/abyss/assets/wallpaper.png) |
+
+
 Without a terminal the installer defaults to classic. To switch back, rerun
 the installer with the other choice. Reload the unpacked Chromium theme if needed.
 
@@ -35,7 +62,7 @@ uses the Matrix wallpaper and green accent with the shared logo.
 
 ## Wallpaper gallery
 
-After choosing the theme, press **Enter** for its original wallpaper or pick
+Classic and Matrix have three wallpapers each. Other themes use their own dedicated wallpaper. For classic and Matrix, press **Enter** for its original wallpaper or pick
 **2** or **3** below. With an explicit `--theme`, the original is selected
 unless you also specify `--wallpaper`. The optional GDM install uses the same image.
 
@@ -56,7 +83,7 @@ bash install.sh --theme matrix --wallpaper signal --wallpaper-only
 
 | Component | Configuration |
 |---|---|
-| GNOME | Space Grotesk Medium, orange accent, dark UI, Candy Icons + Tela Orange fallback, amber Adwaita-derived cursor |
+| GNOME | Space Grotesk Medium, orange accent, dark UI, Tela Orange Dark, amber Adwaita-derived cursor |
 | Shell | Dash to Dock (48 px), Blur My Shell custom noir panel, Astra Monitor (CPU/GPU/RAM in amber/cyan/pink) |
 | Extensions | Inventory of 13 enabled extensions and their portable dconf settings |
 | GTK 3 / 4, libadwaita | Rewaita dark preset, rounded corners, amber accents |
@@ -136,7 +163,7 @@ install.sh
 
 ## Uninstall and return to GNOME defaults
 
-Select **3** in the main menu or run:
+Select **0** in the main menu or run:
 
 ```bash
 bash install.sh --uninstall --dry-run
@@ -145,7 +172,7 @@ bash install.sh --uninstall
 
 Type **LIMPAR** in the terminal to proceed. Enter or Ctrl+C cancels at the
 confirmation. Close themed apps first, then sign out and back in afterwards.
-This removes both theme variants from the active desktop. GNOME uses your
+This removes all seven theme variants from the active desktop. GNOME uses your
 distribution's defaults for interface, fonts, icons, cursor and wallpaper.
 
 - The cleanup resets selected dconf keys, including bundled extension preferences
@@ -192,9 +219,9 @@ fresh-install visual check remains to be done on another Fedora VM.
 ## Credits & licensing
 
 - Original configuration, visuals, palette, theme and script: João / Jarvis (OpenAI). See LICENSE.
-- [Candy Icons](https://github.com/EliverLara/candy-icons) at 750fe2ca7909a721179ec34336042b15808d8ab9 (GPL; included LICENSE, terminal alias added).
-- [Tela Icon Theme](https://github.com/vinceliuice/Tela-icon-theme) at a1fffc5bfab716bd022dd228ee96fe3965cdb33d (GPL; included AUTHORS/COPYING; orange and green variants). The green bundle adds a missing symbolic add-on alias.
-- Amber and Matrix Black cursors: recolored Adwaita cursor artwork by the [GNOME Project](https://www.gnome.org/), CC BY-SA 3.0; original shapes, modified colors, original notices included in archive. Modifications distributed under the same CC BY-SA license.
+- Legacy bundle only (not installed): [Candy Icons](https://github.com/EliverLara/candy-icons) at 750fe2ca7909a721179ec34336042b15808d8ab9 (GPL; included LICENSE, terminal alias added).
+- [Tela Icon Theme](https://github.com/vinceliuice/Tela-icon-theme) at a1fffc5bfab716bd022dd228ee96fe3965cdb33d (GPL; included AUTHORS/COPYING; orange, green, blue, pink, purple, red and Manjaro variants). The green bundle adds a missing symbolic add-on alias.
+- All seven cursors: recolored Adwaita cursor artwork by the [GNOME Project](https://www.gnome.org/), CC BY-SA 3.0; original shapes, modified colors, original notices included in archive. Modifications distributed under the same CC BY-SA license.
 - [Space Grotesk](https://github.com/floriankarsten/space-grotesk) and [JetBrains Nerd Font](https://github.com/ryanoasis/nerd-fonts) v3.5.1: OFL notices included beside fonts; non-Mono variant intentional.
 - [Rewaita](https://github.com/swordpuffin/rewaita) handles GTK theming. Extensions are installed directly from [GNOME Extensions](https://extensions.gnome.org/), under their respective upstream licenses, not republished here.
 

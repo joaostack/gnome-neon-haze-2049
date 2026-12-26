@@ -1,0 +1,74 @@
+{
+  "manifest_version": 3,
+  "name": "Sakura Dusk",
+  "version": "1.0.0",
+  "description": "Sakura Dusk for Chromium.",
+  "theme": {
+    "colors": {
+      "frame": [
+        33,
+        19,
+        30
+      ],
+      "frame_inactive": [
+        37,
+        21,
+        33
+      ],
+      "toolbar": [
+        40,
+        23,
+        35
+      ],
+      "tab_text": [
+        255,
+        145,
+        189
+      ],
+      "tab_background_text": [
+        255,
+        234,
+        242
+      ],
+      "bookmark_text": [
+        255,
+        234,
+        242
+      ],
+      "ntp_background": [
+        21,
+        12,
+        20
+      ],
+      "ntp_text": [
+        255,
+        234,
+        242
+      ],
+      "ntp_link": [
+        255,
+        213,
+        220
+      ],
+      "button_background": [
+        51,
+        29,
+        43
+      ],
+      "omnibox_background": [
+        21,
+        12,
+        20
+      ],
+      "omnibox_text": [
+        255,
+        234,
+        242
+      ]
+    },
+    "properties": {
+      "ntp_background_alignment": "center",
+      "ntp_background_repeat": "no-repeat"
+    }
+  }
+}

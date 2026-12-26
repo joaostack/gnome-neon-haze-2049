@@ -20,13 +20,40 @@ class ThemeTests(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 installer.choose_theme(None)
 
+    def test_seven_options_and_quit(self):
+        with patch.object(installer.sys.stdin, "isatty", return_value=True), \
+                patch("builtins.input", side_effect=[*list("1234567"), "q"]), patch("builtins.print"):
+            for key in installer.THEMES:
+                self.assertEqual(installer.choose_theme(None), key)
+            with self.assertRaises(SystemExit) as stop:
+                installer.choose_theme(None)
+            self.assertEqual(stop.exception.code, 0)
+
+    def test_color_support(self):
+        with patch.object(installer.sys.stdout, "isatty", return_value=True), \
+                patch.dict(installer.os.environ, {"TERM": "xterm-256color"}, clear=True):
+            self.assertIn("38;2;255;184;108", installer.colored("A", "#ffb86c"))
+            installer.os.environ["NO_COLOR"] = "1"
+            self.assertEqual(installer.colored("A", "#ffb86c"), "A")
+
+    def test_tela_dark_variants(self):
+        colors = ["orange", "green", "blue", "pink", "purple", "red", "manjaro"]
+        for key, color in zip(installer.THEMES, colors, strict=True):
+            t = installer.Theme(key)
+            interface = installer.read_json(t.config / "appearance.json")["org.gnome.desktop.interface"]
+            self.assertEqual(interface["icon-theme"], repr(f"Tela-{color}-dark"))
+            self.assertEqual(interface["cursor-size"], "24")
+            self.assertIn(t.accent, (t.assets / f"ptyxis/{t.palette}.palette").read_text().lower())
+            self.assertIn(t.accent, (t.assets / "rewaita" / (t.label + ".css")).read_text().lower())
+
     def test_unattended(self):
         with patch.object(installer.sys.stdin, "isatty", return_value=False):
             self.assertEqual(installer.choose_theme(None), "classic")
             self.assertEqual(installer.choose_theme("matrix"), "matrix")
 
     def test_cli(self):
-        for key, label in (("classic", "Neon Haze Noir"), ("matrix", "Matrix Black")):
+        for key in installer.THEMES:
+            label = installer.Theme(key).label
             out = subprocess.check_output(["bash", str(ROOT / "install.sh"), "--theme",
                                            key, "--dry-run", "--skip-browsers"], text=True)
             self.assertIn(label, out)
@@ -34,7 +61,7 @@ class ThemeTests(unittest.TestCase):
             self.assertNotIn("browsers", out)
 
     def test_theme_files(self):
-        for key in ("classic", "matrix"):
+        for key in installer.THEMES:
             t = installer.Theme(key)
             read = installer.read_json
             profile = read(t.config / "appearance.json")
@@ -63,7 +90,7 @@ class ThemeTests(unittest.TestCase):
                 patch.object(installer, "backup"), \
                 patch.object(installer.shutil, "which", return_value="code"), \
                 patch.object(installer, "run", side_effect=check_archive):
-            for key in ("matrix", "classic"):
+            for key in reversed(installer.THEMES):
                 t = installer.Theme(key)
                 installer.configure_vscode(t)
                 settings = installer.read_json(Path(temp) / "Code/User/settings.json")
@@ -107,7 +134,7 @@ class ThemeTests(unittest.TestCase):
                 patch.object(installer, "snapshot_dconf"), \
                 patch.object(installer.os, "geteuid", return_value=1000), \
                 patch.object(installer, "run") as run, patch("builtins.print"):
-            for key in ("classic", "matrix"):
+            for key in installer.THEMES:
                 theme = installer.Theme(key)
                 for name in theme.wallpapers:
                     argv = ["install.py", "--theme", key, "--wallpaper-only", "--wallpaper", name]
@@ -120,7 +147,7 @@ class ThemeTests(unittest.TestCase):
                                             setting, run.call_args.args[-1])
                     run.reset_mock()
             images = list((Path(temp) / "neon-haze-2049").glob("*.png"))
-            self.assertEqual(len(images), 6)
+            self.assertEqual(len(images), 11)
             for image in images:
                 with image.open("rb") as stream:
                     self.assertEqual(stream.read(8), b"\x89PNG\r\n\x1a\n")

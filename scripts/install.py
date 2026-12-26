@@ -31,66 +31,101 @@ STAMP = datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
 BACKUP = STATE / "neon-haze-2049" / "backups" / STAMP
 
 
+# Menu order also determines the default for an unattended install.
+THEMES = {
+    # label, folder color, accent, highlight, background, extra wallpapers
+    "classic": ("Neon Haze Noir", "Laranja", "#ffb86c", "#77dde0", "#10151d", ("monsoon", "eclipse")),
+    "matrix": ("Matrix Black", "Verde", "#50fa90", "#47e1b1", "#0b0e0c", ("relay", "signal")),
+    "arctic": ("Arctic Pulse", "Azul", "#74caff", "#bdefff", "#0b1625", ()),
+    "sakura": ("Sakura Dusk", "Rosa", "#ff91bd", "#ffd5dc", "#21131e", ()),
+    "violet": ("Violet Orbit", "Roxo", "#ba98ff", "#80efff", "#17132a", ()),
+    "ember": ("Ember Core", "Vermelho", "#ff646a", "#ffba81", "#200f14", ()),
+    "abyss": ("Abyss Tide", "Verde-água", "#44e2cf", "#a0ffdc", "#081d20", ()),
+}
+
+
 class Theme:
     def __init__(self, name):
-        self.matrix = name == "matrix"
-        self.root = ROOT / "themes/matrix" if self.matrix else ROOT
+        self.name = name
+        self.root = ROOT if name == "classic" else ROOT / "themes" / name
         self.assets = self.root / "assets"
         self.config = self.root / "config"
-        self.label = "Matrix Black" if self.matrix else "Neon Haze Noir"
-        self.slug = "matrix-black" if self.matrix else "neon-haze-noir"
-        self.palette = "Matrix-Black" if self.matrix else "NeonHaze-Noir"
-        self.wallpapers = (("default", "relay", "signal") if self.matrix
-                           else ("default", "monsoon", "eclipse"))
-        self.accent = "#50fa90" if self.matrix else "#ffb86c"
+        self.label, self.color, self.accent, self.highlight, self.bg, extra = THEMES[name]
+        self.slug = self.label.lower().replace(" ", "-")
+        self.palette = "NeonHaze-Noir" if name == "classic" else self.label.replace(" ", "-")
+        self.wallpapers = ("default", *extra)
+        self.default_file = "wallpaper.png" if name == "classic" else f"{name}.png"
+
+
+def colored(text, color, bold=False):
+    if not sys.stdout.isatty() or "NO_COLOR" in os.environ or os.getenv("TERM") == "dumb":
+        return text
+    r, g, b = bytes.fromhex(color[1:])
+    weight = "1;" if bold else ""
+    return f"\033[{weight}38;2;{r};{g};{b}m{text}\033[0m"
+
+
+def prompt(label):
+    try:
+        return input(colored(label, "#c7d8ee", True)).strip().lower()
+    except (EOFError, KeyboardInterrupt):
+        raise SystemExit("\nInstalação cancelada.") from None
 
 
 def choose_theme(requested, allow_cleanup=True):
-    if requested:
-        return requested
-    if not sys.stdin.isatty():
-        return "classic"
-    print("\n  NEON HAZE 2049  /  GNOME\n")
-    print("  1  Clássico (padrão)   · Neon Haze Noir, âmbar e ciano")
-    print("  2  Matrix Black        · Preto fosco e verde fósforo\n")
+    if requested or not sys.stdin.isatty():
+        return requested or "classic"
+    width = shutil.get_terminal_size().columns
+    rule = colored("─" * min(54, max(12, width - 6)), "#566680")
+    print("\n  " + colored("◢ NEON HAZE", "#ffb86c", True) + colored("  2049", "#77dde0", True))
+    print("  GNOME   /   Tela Dark\n  " + rule)
+    options = {}
+    for i, name in enumerate(THEMES, 1):
+        theme = Theme(name)
+        options[str(i)] = name
+        swatch = "".join(colored("██", c) for c in (theme.bg, theme.accent, theme.highlight))
+        title = colored(f"{theme.label:16}", theme.accent, True)
+        detail = f"  {theme.color}" if width >= 46 else ""
+        if i == 1 and width >= 56:
+            detail += "   · padrão"
+        print(f"  {i}  {swatch}  {title}{detail}")
+    print("  " + rule)
     if allow_cleanup:
-        print("  3  Desinstalar os dois temas e restaurar o GNOME padrão\n")
+        print(colored("  0  Restaurar GNOME e remover temas", "#ff818d"))
+        options["0"] = "uninstall"
+    print("  q  Sair sem alterações\n")
     while True:
-        try:
-            choice = input("Escolha [1]: ").strip()
-        except (EOFError, KeyboardInterrupt):
-            raise SystemExit("\nInstalação cancelada.") from None
-        if allow_cleanup and choice == "3":
-            return "uninstall"
-        if choice in ("", "1", "2"):
-            return "matrix" if choice == "2" else "classic"
-        print("Opção inválida. Digite 1, 2 ou 3." if allow_cleanup else "Opção inválida. Digite 1 ou 2.")
+        choice = prompt("  Tema [1] › ") or "1"
+        if choice == "q":
+            raise SystemExit(0)
+        if choice in options:
+            return options[choice]
+        print(colored("  Opção inválida. Escolha um número do menu.", "#ff818d"))
 
 
 def choose_wallpaper(theme, requested, interactive):
     if requested:
         if requested not in theme.wallpapers:
-            raise ValueError(f"{theme.label}: choose from {', '.join(theme.wallpapers)}")
+            raise ValueError(f"{theme.label}: escolha entre {', '.join(theme.wallpapers)}")
         return requested
-    if not interactive:
+    if not interactive or len(theme.wallpapers) == 1:
         return "default"
-    print(f"\n  {theme.label} / Wallpaper")
+    print(colored(f"\n  {theme.label}  /  Papel de parede", theme.accent, True))
     for number, name in enumerate(theme.wallpapers, 1):
         print(f"  {number}  {name.title() if number > 1 else 'Original (padrão)'}")
     while True:
-        try:
-            choice = input("Wallpaper [1]: ").strip() or "1"
-        except (EOFError, KeyboardInterrupt):
-            raise SystemExit("\nInstalação cancelada.") from None
-        if choice in ("1", "2", "3"):
+        choice = prompt("  Fundo [1] › ") or "1"
+        if choice == "q":
+            raise SystemExit(0)
+        if choice in {str(n) for n in range(1, len(theme.wallpapers) + 1)}:
             return theme.wallpapers[int(choice) - 1]
-        print("Opção inválida. Digite 1, 2 ou 3.")
+        print(colored("  Opção inválida.", "#ff818d"))
 
 
 def install_wallpaper(theme, choice):
     if choice == "default":
         source = theme.assets / "wallpaper.png"
-        name = "matrix.png" if theme.matrix else "wallpaper.png"
+        name = theme.default_file
     else:
         source = theme.assets / "wallpapers" / f"{choice}.png"
         name = f"{theme.slug}-{choice}.png"
@@ -170,9 +205,16 @@ def install_icons(theme):
     icons = DATA / "icons"
     icons.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as temp:
-        bundle = "icons.tar.xz" if theme.matrix else "icons.tar.gz"
+        bundle = "icons.tar.gz" if theme.name == "classic" else "icons.tar.xz"
         with tarfile.open(theme.assets / bundle) as archive:
-            archive.extractall(temp, filter="data")
+            # The legacy bundle includes Candy. Only the Tela pair and cursor belong here.
+            interface = read_json(theme.config / "appearance.json")["org.gnome.desktop.interface"]
+            dark = ast.literal_eval(interface["icon-theme"])
+            required = {dark, dark.removesuffix("-dark"), ast.literal_eval(interface["cursor-theme"])}
+            members = (m for m in archive if m.name.partition("/")[0] in required)
+            archive.extractall(temp, members=members, filter="data")
+        if not all((Path(temp) / name / "index.theme").is_file() for name in required):
+            raise RuntimeError(f"Incomplete icon bundle: {theme.label}")
         for source in Path(temp).iterdir():
             dest = icons / source.name
             if dest.exists() or dest.is_symlink():
@@ -482,13 +524,14 @@ def reset_desktop():
     keys += [background + key for key in ("picture-uri", "picture-uri-dark")]
     keys.append(shell + "extensions/user-theme/name")
     keys += [terminal + key for key in appearance["org.gnome.Ptyxis"]]
+    palettes = {repr(Theme(k).palette) for k in THEMES} | {"'NeonHaze-2049'"}
     profiles = run("dconf", "list", terminal + "Profiles/", capture=True).stdout.splitlines()
     for profile in profiles:
         if not re.fullmatch(r"[a-zA-Z0-9_-]+/", profile):
             continue
         path = terminal + "Profiles/" + profile
         palette = run("dconf", "read", path + "palette", capture=True).stdout.strip()
-        if palette in ("'Matrix-Black'", "'NeonHaze-Noir'", "'NeonHaze-2049'"):
+        if palette in palettes:
             keys += [path + key for key in appearance["ptyxis-profile"]]
     for file in sorted((CONFIG / "extensions").glob("*.ini")):
         cfg = configparser.ConfigParser(interpolation=None)
@@ -552,15 +595,14 @@ def clean_overrides(text, name):
 
 def clean_gtk():
     appdata = HOME / ".var/app" / APP / "data"
-    labels = {"Neon Haze Noir.css", "Matrix Black.css"}
+    labels = {Theme(k).label + ".css" for k in THEMES}
     for version in ("3", "4"):
         folder = CONF / f"gtk-{version}.0"
         palette = folder / "rewaita.css"
         if not palette.is_file() or palette.is_symlink():
             continue
         content = palette.read_text().lower()
-        if not any(bg in content and accent in content for bg, accent in
-                   (("#0b0e0c", "#50fa90"), ("#10151d", "#ffb86c"))):
+        if not any(t.bg in content and t.accent in content for t in map(Theme, THEMES)):
             continue
         edit_theme_file(folder / "gtk.css", lambda s: re.sub(
             r"""(?m)^[ \t]*@import\s+url\(["']rewaita\.css["']\);[ \t]*\n?""", "", s))
@@ -584,17 +626,19 @@ def clean_assets():
         if marker.is_file() and not marker.is_symlink() and not entry["system"]:
             archive_theme_file(DATA / "gnome-shell/extensions" / uuid)
             archive_theme_file(marker)
-    for name in ("NeonHaze-2049-Cursor", "Matrix-Black-Cursor", "candy-icons",
-                 "Tela-orange-dark", "Tela-orange", "Tela-green-dark", "Tela-green"):
-        archive_theme_file(DATA / "icons" / name)
     for name in ("NeonHaze-2049", "NeonHaze-2049-JetBrains", "NeonHaze-2049-SpaceGrotesk"):
         archive_theme_file(DATA / "fonts" / name)
-    for name in ("NeonHaze-2049", "NeonHaze-Noir", "Matrix-Black"):
-        archive_theme_file(DATA / f"org.gnome.Ptyxis/palettes/{name}.palette")
     folder = DATA / "neon-haze-2049"
-    for filename in ("wallpaper.png", "matrix.png", "chromium/manifest.json"):
-        archive_theme_file(folder / filename)
-    for theme in (Theme("classic"), Theme("matrix")):
+    archive_theme_file(folder / "chromium/manifest.json")
+    archive_theme_file(DATA / "icons/candy-icons")
+    archive_theme_file(DATA / "org.gnome.Ptyxis/palettes/NeonHaze-2049.palette")
+    for theme in map(Theme, THEMES):
+        interface = read_json(theme.config / "appearance.json")["org.gnome.desktop.interface"]
+        dark = ast.literal_eval(interface["icon-theme"])
+        for name in (dark, dark.removesuffix("-dark"), ast.literal_eval(interface["cursor-theme"])):
+            archive_theme_file(DATA / "icons" / name)
+        archive_theme_file(DATA / f"org.gnome.Ptyxis/palettes/{theme.palette}.palette")
+        archive_theme_file(folder / theme.default_file)
         for choice in theme.wallpapers[1:]:
             archive_theme_file(folder / f"{theme.slug}-{choice}.png")
     for profile in firefox_profiles():
@@ -611,7 +655,7 @@ def clean_gdm():
     if not target.is_file() or target.is_symlink():
         return
     if target.read_bytes() not in [(Theme(t).config / "gdm/90-neon-haze").read_bytes()
-                                   for t in ("classic", "matrix")]:
+                                   for t in THEMES]:
         print("Preserved modified GDM configuration:", target)
         return
     # Keep backups outside gdm.d so dconf cannot reload the old keyfile.
@@ -662,13 +706,13 @@ def uninstall(dry_run):
 
 def clean_vscode():
     fonts = {"'JetBrainsMono Nerd Font', monospace"}
-    managed = {"workbench.colorTheme": {"Matrix Black", "Neon Haze Noir"},
+    managed = {"workbench.colorTheme": {Theme(k).label for k in THEMES},
                "editor.fontFamily": fonts, "terminal.integrated.fontFamily": fonts}
     edit_theme_file(CONF / "Code/User/settings.json",
                     lambda text: patch_jsonc(text, managed, remove_matching=True) if text.strip() else text)
     if shutil.which("code"):
         installed = run("code", "--list-extensions", check=False, capture=True)
-        for name in ("jarvis.neon-haze-noir", "jarvis.matrix-black"):
+        for name in (f"jarvis.{Theme(k).slug}" for k in THEMES):
             if name in installed.stdout.lower().splitlines():
                 result = run("code", "--uninstall-extension", name, check=False)
                 if result.returncode:
@@ -679,14 +723,14 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--dry-run", action="store_true", help="describe changes without writing")
     mode = p.add_mutually_exclusive_group()
-    mode.add_argument("--uninstall", action="store_true", help="back up both themes and restore GNOME defaults")
+    mode.add_argument("--uninstall", action="store_true", help="back up installed themes and restore GNOME defaults")
     mode.add_argument("--wallpaper-only", action="store_true", help="only change the desktop wallpaper")
     p.add_argument("--wallpaper", help="default, classic: monsoon/eclipse, matrix: relay/signal")
     mode.add_argument("--icons-only", action="store_true", help="install only icons and cursor")
     mode.add_argument("--browsers-only", action="store_true", help="only install browser themes")
     p.add_argument("--skip-browsers", action="store_true")
     p.add_argument("--gdm", action="store_true", help="opt in to supported GDM appearance settings")
-    p.add_argument("--theme", choices=("classic", "matrix"), help="select a theme without the menu")
+    p.add_argument("--theme", choices=tuple(THEMES), help="select a theme without the menu")
     args = p.parse_args()
     if args.icons_only and args.gdm:
         p.error("--icons-only cannot be combined with --gdm")
@@ -708,13 +752,18 @@ def main():
             choice = choose_wallpaper(theme, args.wallpaper, not args.theme and sys.stdin.isatty())
         except ValueError as error:
             p.error(str(error))
-        print("Wallpaper:", choice)
-    plan = ("desktop wallpaper" if args.wallpaper_only else
-            "icons and cursor" if args.icons_only else
-            "browser themes" if args.browsers_only else
-            "Fedora packages, fonts, cursor/icons, wallpaper, Rewaita, Flatpak, GNOME extensions, Ptyxis, VS Code"
-            + ("" if args.skip_browsers else " and browsers"))
-    print(f"Neon Haze 2049 / {theme.label}:", plan)
+        print("  Fundo ·", "Original" if choice == "default" else choice.title())
+    plan = ("Só papel de parede" if args.wallpaper_only else
+            "Ícones Tela Dark e cursor" if args.icons_only else
+            "Navegadores" if args.browsers_only else "Instalação completa")
+    print(colored(f"  ◆ {theme.label}  /  {plan}", theme.accent, True))
+    if not partial:
+        print("  GNOME · GTK · Flatpak · Ptyxis · VS Code" +
+              ("" if args.skip_browsers else " · Navegadores"))
+    def step(title, action, *params):
+        print(colored("  ▸ ", theme.accent) + title, flush=True)
+        return action(*params)
+
     if args.dry_run:
         print("No changes made. GDM:", "opt-in" if args.gdm and not args.browsers_only else "skipped")
         return
@@ -722,27 +771,29 @@ def main():
         raise SystemExit("Run as your normal GNOME user, not root.")
     BACKUP.mkdir(parents=True)
     if args.wallpaper_only:
-        apply_wallpaper(install_wallpaper(theme, choice))
-        return
-    if args.icons_only:
-        install_icons(theme)
+        step("Aplicando fundo", apply_wallpaper, install_wallpaper(theme, choice))
+    elif args.icons_only:
+        step("Instalando Tela Dark e cursor", install_icons, theme)
         apply_icons(theme)
     elif args.browsers_only:
-        configure_browsers(theme)
+        step("Configurando navegadores", configure_browsers, theme)
     else:
         if not Path("/etc/fedora-release").exists():
             raise SystemExit("This installer is designed for Fedora Workstation.")
-        install_packages()
-        install_assets(theme)
+        step("Verificando pacotes", install_packages)
+        step("Instalando ícones, cursor e fontes", install_assets, theme)
         wallpaper = install_wallpaper(theme, choice)
-        install_rewaita(theme)
-        apply_appearance(wallpaper, theme)
-        install_extensions(theme)
-        configure_vscode(theme)
-        if not args.skip_browsers: configure_browsers(theme)
-        if args.gdm: configure_gdm(theme, wallpaper)
-    print("Completed. Backups:", BACKUP)
-    print("Restart themed apps; log out/in for GNOME extensions.")
+        step("Configurando GTK e Flatpak", install_rewaita, theme)
+        step("Aplicando aparência do GNOME", apply_appearance, wallpaper, theme)
+        step("Configurando extensões", install_extensions, theme)
+        step("Configurando VS Code", configure_vscode, theme)
+        if not args.skip_browsers:
+            step("Configurando navegadores", configure_browsers, theme)
+        if args.gdm:
+            step("Configurando tela de login", configure_gdm, theme, wallpaper)
+    print(colored("  ✓ Concluído", theme.highlight, True), " · Backup:", BACKUP)
+    if not partial:
+        print("  Reinicie os aplicativos e entre novamente na sessão GNOME.")
 
 
 if __name__ == "__main__":

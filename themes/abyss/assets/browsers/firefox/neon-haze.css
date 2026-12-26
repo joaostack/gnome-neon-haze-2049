@@ -1,0 +1,24 @@
+/* Abyss Tide - Firefox chrome only; no web content styling. */
+:root {
+  --toolbar-bgcolor: #0a2325 !important;
+  --toolbar-color: #dbf9f6 !important;
+  --lwt-accent-color: #081d20 !important;
+  --lwt-text-color: #dbf9f6 !important;
+  --toolbar-field-background-color: #051315 !important;
+  --toolbar-field-color: #dbf9f6 !important;
+  --toolbar-field-focus-background-color: #0d2d2e !important;
+  --toolbar-field-focus-color: #dbf9f6 !important;
+  --toolbar-field-focus-border-color: #44e2cf !important;
+  --toolbarbutton-icon-fill: #dbf9f6 !important;
+  --toolbarbutton-hover-background: #144442 !important;
+  --toolbarbutton-active-background: #174e4b !important;
+  --tab-selected-bgcolor: #0d2d2e !important;
+  --tab-selected-textcolor: #44e2cf !important;
+  --panel-background: #0b2729 !important;
+  --panel-color: #dbf9f6 !important;
+  --panel-border-color: #144442 !important;
+}
+#navigator-toolbox { background-color: #081d20 !important; color: #dbf9f6 !important; }
+.tab-background[selected] { background-color: #0d2d2e !important; border-radius: 8px !important; }
+.tabbrowser-tab[selected] .tab-label { color: #44e2cf !important; }
+#urlbar-background { border-radius: 8px !important; }

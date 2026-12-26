@@ -1,0 +1,24 @@
+/* Ember Core - Firefox chrome only; no web content styling. */
+:root {
+  --toolbar-bgcolor: #271217 !important;
+  --toolbar-color: #ffe2e3 !important;
+  --lwt-accent-color: #200f14 !important;
+  --lwt-text-color: #ffe2e3 !important;
+  --toolbar-field-background-color: #150a0d !important;
+  --toolbar-field-color: #ffe2e3 !important;
+  --toolbar-field-focus-background-color: #32161b !important;
+  --toolbar-field-focus-color: #ffe2e3 !important;
+  --toolbar-field-focus-border-color: #ff646a !important;
+  --toolbarbutton-icon-fill: #ffe2e3 !important;
+  --toolbarbutton-hover-background: #4c2025 !important;
+  --toolbarbutton-active-background: #572429 !important;
+  --tab-selected-bgcolor: #32161b !important;
+  --tab-selected-textcolor: #ff646a !important;
+  --panel-background: #2c1318 !important;
+  --panel-color: #ffe2e3 !important;
+  --panel-border-color: #4c2025 !important;
+}
+#navigator-toolbox { background-color: #200f14 !important; color: #ffe2e3 !important; }
+.tab-background[selected] { background-color: #32161b !important; border-radius: 8px !important; }
+.tabbrowser-tab[selected] .tab-label { color: #ff646a !important; }
+#urlbar-background { border-radius: 8px !important; }

@@ -1,0 +1,24 @@
+/* Arctic Pulse - Firefox chrome only; no web content styling. */
+:root {
+  --toolbar-bgcolor: #0e1b2c !important;
+  --toolbar-color: #e5f5ff !important;
+  --lwt-accent-color: #0b1625 !important;
+  --lwt-text-color: #e5f5ff !important;
+  --toolbar-field-background-color: #070e18 !important;
+  --toolbar-field-color: #e5f5ff !important;
+  --toolbar-field-focus-background-color: #142537 !important;
+  --toolbar-field-focus-color: #e5f5ff !important;
+  --toolbar-field-focus-border-color: #74caff !important;
+  --toolbarbutton-icon-fill: #e5f5ff !important;
+  --toolbarbutton-hover-background: #203950 !important;
+  --toolbarbutton-active-background: #25435b !important;
+  --tab-selected-bgcolor: #142537 !important;
+  --tab-selected-textcolor: #74caff !important;
+  --panel-background: #101f30 !important;
+  --panel-color: #e5f5ff !important;
+  --panel-border-color: #203950 !important;
+}
+#navigator-toolbox { background-color: #0b1625 !important; color: #e5f5ff !important; }
+.tab-background[selected] { background-color: #142537 !important; border-radius: 8px !important; }
+.tabbrowser-tab[selected] .tab-label { color: #74caff !important; }
+#urlbar-background { border-radius: 8px !important; }

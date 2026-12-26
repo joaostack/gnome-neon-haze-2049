@@ -1,0 +1,74 @@
+{
+  "manifest_version": 3,
+  "name": "Arctic Pulse",
+  "version": "1.0.0",
+  "description": "Arctic Pulse for Chromium.",
+  "theme": {
+    "colors": {
+      "frame": [
+        11,
+        22,
+        37
+      ],
+      "frame_inactive": [
+        13,
+        25,
+        41
+      ],
+      "toolbar": [
+        14,
+        27,
+        44
+      ],
+      "tab_text": [
+        116,
+        202,
+        255
+      ],
+      "tab_background_text": [
+        229,
+        245,
+        255
+      ],
+      "bookmark_text": [
+        229,
+        245,
+        255
+      ],
+      "ntp_background": [
+        7,
+        14,
+        24
+      ],
+      "ntp_text": [
+        229,
+        245,
+        255
+      ],
+      "ntp_link": [
+        189,
+        239,
+        255
+      ],
+      "button_background": [
+        20,
+        37,
+        55
+      ],
+      "omnibox_background": [
+        7,
+        14,
+        24
+      ],
+      "omnibox_text": [
+        229,
+        245,
+        255
+      ]
+    },
+    "properties": {
+      "ntp_background_alignment": "center",
+      "ntp_background_repeat": "no-repeat"
+    }
+  }
+}

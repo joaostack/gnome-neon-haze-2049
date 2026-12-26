@@ -1,0 +1,24 @@
+/* Violet Orbit - Firefox chrome only; no web content styling. */
+:root {
+  --toolbar-bgcolor: #1c1730 !important;
+  --toolbar-color: #f2ebff !important;
+  --lwt-accent-color: #17132a !important;
+  --lwt-text-color: #f2ebff !important;
+  --toolbar-field-background-color: #0f0c1b !important;
+  --toolbar-field-color: #f2ebff !important;
+  --toolbar-field-focus-background-color: #241e3c !important;
+  --toolbar-field-focus-color: #f2ebff !important;
+  --toolbar-field-focus-border-color: #ba98ff !important;
+  --toolbarbutton-icon-fill: #f2ebff !important;
+  --toolbarbutton-hover-background: #372d54 !important;
+  --toolbarbutton-active-background: #3f345f !important;
+  --tab-selected-bgcolor: #241e3c !important;
+  --tab-selected-textcolor: #ba98ff !important;
+  --panel-background: #201a35 !important;
+  --panel-color: #f2ebff !important;
+  --panel-border-color: #372d54 !important;
+}
+#navigator-toolbox { background-color: #17132a !important; color: #f2ebff !important; }
+.tab-background[selected] { background-color: #241e3c !important; border-radius: 8px !important; }
+.tabbrowser-tab[selected] .tab-label { color: #ba98ff !important; }
+#urlbar-background { border-radius: 8px !important; }

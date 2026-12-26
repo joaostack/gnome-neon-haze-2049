@@ -1,0 +1,25 @@
+{
+  "org.gnome.desktop.interface": {
+    "accent-color": "'purple'",
+    "color-scheme": "'prefer-dark'",
+    "cursor-size": "24",
+    "cursor-theme": "'NeonHaze-violet-Cursor'",
+    "font-name": "'Space Grotesk Medium 11'",
+    "gtk-theme": "'adw-gtk3-dark'",
+    "icon-theme": "'Tela-purple-dark'",
+    "monospace-font-name": "'JetBrainsMono Nerd Font 12'"
+  },
+  "org.gnome.Ptyxis": {
+    "cursor-shape": "'block'",
+    "font-name": "'JetBrainsMono Nerd Font 12'",
+    "interface-style": "'dark'",
+    "use-system-font": "false"
+  },
+  "ptyxis-profile": {
+    "palette": "'Violet-Orbit'",
+    "opacity": "1.0",
+    "cell-height-scale": "1.1200000000000001",
+    "cell-width-scale": "1.0",
+    "bold-is-bright": "true"
+  }
+}
