@@ -76,5 +76,11 @@
     "version": 56,
     "name": "Tiling Assistant",
     "system": false
+  },
+  {
+    "uuid": "user-theme@gnome-shell-extensions.gcampax.github.com",
+    "version": null,
+    "name": "User Themes",
+    "system": false
   }
 ]

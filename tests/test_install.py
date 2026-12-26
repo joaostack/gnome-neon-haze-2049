@@ -28,11 +28,12 @@ class TestInstaller(unittest.TestCase):
 
     def test_extension_inventory(self):
         extensions=json.loads((ROOT/"config/extensions.json").read_text())
-        self.assertEqual(len(extensions),13)
+        self.assertEqual(len(extensions),14)
         ids={x["uuid"] for x in extensions}
         self.assertIn("monitor@astraext.github.io",ids)
         self.assertNotIn("Vitals@CoreCoding.com",ids)
         self.assertIn("blur-my-shell@aunetx",ids)
+        self.assertIn(installer.USER_THEME,ids)
 
     def test_private_config_excluded(self):
         for p in (ROOT/"config/extensions").glob("*.ini"):

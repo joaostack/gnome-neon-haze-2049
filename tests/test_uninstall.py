@@ -54,6 +54,11 @@ class CleanupTests(unittest.TestCase):
                 record = state / "neon-haze-2049/installed-extensions" / managed
                 record.parent.mkdir(parents=True)
                 record.touch()
+                panel = data / "themes" / app.panel_theme_name(app.Theme("classic"))
+                panel.mkdir(parents=True)
+                (panel / app.PANEL_MARKER).touch()
+                personal_theme = data / "themes" / "Personal"
+                personal_theme.mkdir()
                 folder = data / "neon-haze-2049"
                 folder.mkdir()
                 (folder / "matrix.png").write_bytes(b"backup me")
@@ -73,6 +78,8 @@ class CleanupTests(unittest.TestCase):
                 (icons / "Papirus-Dark").mkdir()
                 app.clean_gtk()
                 app.clean_assets()
+                self.assertFalse(panel.exists())
+                self.assertTrue(personal_theme.is_dir())
                 self.assertFalse(variant.exists())
                 self.assertTrue((icons / "Papirus-Dark").exists())
                 self.assertFalse((icons / "Hatter-Purple").exists())

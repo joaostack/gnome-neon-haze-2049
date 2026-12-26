@@ -1,0 +1,57 @@
+/* Neon Haze 2049: floating panel, matching preset accents. */
+#panel, #panel:overview {
+    background-color: transparent !important;
+    background-gradient-direction: none !important;
+    box-shadow: none !important;
+    border: none !important;
+}
+
+#panelLeft, #panelCenter, #panelRight {
+    spacing: 4px;
+}
+
+#panel .panel-button,
+#panel .panel-button .clock {
+    background-color: @CAPSULE@ !important;
+    color: #f0f4f8 !important;
+    border: 1px solid @BORDER@;
+    border-radius: 999px;
+    box-shadow: none;
+}
+
+#panel .panel-button {
+    margin: 2px 2px;
+}
+
+#panel .panel-button.clock-display {
+    background-color: transparent !important;
+    border: none;
+    box-shadow: none;
+}
+
+#panel .panel-button:hover,
+#panel .panel-button:active,
+#panel .panel-button:checked,
+#panel .panel-button:focus,
+#panel .panel-button.clock-display:hover .clock,
+#panel .panel-button.clock-display:active .clock,
+#panel .panel-button.clock-display:checked .clock,
+#panel .panel-button.clock-display:focus .clock {
+    background-color: @HOVER@ !important;
+    border-color: @ACCENT@;
+}
+
+#panel .panel-button.clock-display:hover,
+#panel .panel-button.clock-display:active,
+#panel .panel-button.clock-display:checked,
+#panel .panel-button.clock-display:focus {
+    background-color: transparent !important;
+}
+
+/* Retain the Shell's conspicuous privacy indicators. */
+#panel .panel-button.screen-recording-indicator {
+    background-color: #b32635 !important;
+}
+#panel .panel-button.screen-sharing-indicator {
+    background-color: #b35d22 !important;
+}

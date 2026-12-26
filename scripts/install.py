@@ -28,6 +28,8 @@ CONF = Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config"))
 STATE = Path(os.environ.get("XDG_STATE_HOME", HOME / ".local/state"))
 APP = "io.github.swordpuffin.rewaita"
 EGO = "https://extensions.gnome.org"
+USER_THEME = "user-theme@gnome-shell-extensions.gcampax.github.com"
+PANEL_MARKER = ".neon-haze-panel"
 GTK_FILES = ("gtk.css", "rewaita.css", "gtk-persistant.css")
 STAMP = datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
 BACKUP = STATE / "neon-haze-2049" / "backups" / STAMP
@@ -412,6 +414,38 @@ def extension_info(uuid, major):
     return info
 
 
+def panel_theme_name(theme):
+    return f"NeonHaze-2049-Panel-{theme.name}"
+
+
+def panel_rgba(color, alpha):
+    r, g, b = bytes.fromhex(color[1:])
+    return f"rgba({r}, {g}, {b}, {alpha})"
+
+
+def panel_stylesheet(theme):
+    css = (ASSETS / "shell/panel.css").read_text(encoding="utf-8")
+    for token, value in {
+        "@CAPSULE@": panel_rgba(theme.bg, 0.88),
+        "@BORDER@": panel_rgba(theme.accent, 0.28),
+        "@HOVER@": panel_rgba(theme.accent, 0.22),
+        "@ACCENT@": theme.accent,
+    }.items():
+        css = css.replace(token, value)
+    return css
+
+
+def install_panel_theme(theme):
+    name = panel_theme_name(theme)
+    folder = DATA / "themes" / name
+    write(folder / "gnome-shell/gnome-shell.css", panel_stylesheet(theme))
+    write(folder / PANEL_MARKER, "Managed by Neon Haze 2049\n")
+    load_dconf("/org/gnome/shell/extensions/user-theme/", f"[/]\nname='{name}'\n")
+    # Blur My Shell draws a separate background behind the entire top bar.
+    # Disable it only for the panel; its dock, popups and apps remain blurred.
+    load_dconf("/org/gnome/shell/extensions/blur-my-shell/", "[panel]\nblur=false\n")
+
+
 def install_extensions(theme):
     major = re.search(r"\d+", run("gnome-shell", "--version", capture=True).stdout).group()
     wanted = read_json(CONFIG / "extensions.json")
@@ -457,6 +491,10 @@ def install_extensions(theme):
         override = theme.config / "extensions" / file.name
         source = override if override.exists() else file
         load_dconf(f"/org/gnome/shell/extensions/{file.stem}/", source.read_text())
+    if USER_THEME in enabled:
+        install_panel_theme(theme)
+    else:
+        print("  User Themes indisponível; mantendo painel com blur.")
     # Merge enabled extensions; do not remove unrelated entries.
     raw = run("gsettings", "get", "org.gnome.shell", "enabled-extensions", capture=True).stdout.strip()
     existing = ast.literal_eval(raw.removeprefix("@as "))
@@ -772,6 +810,9 @@ def clean_assets():
     icons = DATA / "icons"
     archive_theme_file(DATA / "org.gnome.Ptyxis/palettes/NeonHaze-2049.palette")
     for theme in map(Theme, THEMES):
+        panel = DATA / "themes" / panel_theme_name(theme)
+        if (panel / PANEL_MARKER).is_file():
+            archive_theme_file(panel)
         interface = read_json(theme.config / "appearance.json")["org.gnome.desktop.interface"]
         variant = icons / ast.literal_eval(interface["icon-theme"])
         if (variant / ICON_MARKER).is_file():

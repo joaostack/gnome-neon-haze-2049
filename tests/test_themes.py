@@ -116,9 +116,33 @@ class ThemeTests(unittest.TestCase):
                 dock = configparser.ConfigParser()
                 dock.read(config / "dash-to-dock.ini")
                 self.assertEqual(dock.getint("/", "dash-max-icon-size"), 48)
+                self.assertTrue(dock.getboolean("/", "apply-custom-theme"))
                 self.assertTrue(0 < dock.getfloat("/", "background-opacity") < 1)
                 profile = installer.read_json(t.config / "appearance.json")["ptyxis-profile"]
                 self.assertTrue(0 < float(profile["opacity"]) < 1)
+
+    def test_panel_capsules_all_presets(self):
+        with tempfile.TemporaryDirectory() as temp, \
+                patch.object(installer, "DATA", Path(temp)), \
+                patch.object(installer, "backup"), \
+                patch.object(installer, "load_dconf") as load:
+            for key in installer.THEMES:
+                t = installer.Theme(key)
+                installer.install_panel_theme(t)
+                folder = Path(temp) / "themes" / installer.panel_theme_name(t)
+                css = (folder / "gnome-shell/gnome-shell.css").read_text()
+                self.assertTrue((folder / installer.PANEL_MARKER).is_file())
+                self.assertIn("#panel, #panel:overview", css)
+                self.assertIn("background-color: transparent !important", css)
+                self.assertIn("border-radius: 999px", css)
+                self.assertIn(installer.panel_rgba(t.bg, 0.88), css)
+                self.assertIn(t.accent, css)
+                self.assertNotRegex(css, r"@[A-Z]+@")
+                load.assert_any_call("/org/gnome/shell/extensions/user-theme/",
+                                     f"[/]\nname='{installer.panel_theme_name(t)}'\n")
+                load.assert_any_call("/org/gnome/shell/extensions/blur-my-shell/",
+                                     "[panel]\nblur=false\n")
+                load.reset_mock()
 
     def test_vscode_switch(self):
         def check_archive(command, flag, path):
