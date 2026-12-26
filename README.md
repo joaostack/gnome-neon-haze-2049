@@ -10,7 +10,27 @@ Original desktop concept by **Jarvis (OpenAI)** for **@joaostack**.
 
 </div>
 
-## What's included
+## Choose a theme
+
+Run `bash install.sh` in a terminal. Press **Enter** or **1** for the original
+Neon Haze Noir, or **2** for Matrix Black. Use Ctrl+C at the menu to cancel.
+Without a terminal the installer defaults to classic. To switch back, rerun
+the installer with the other choice. Reload the unpacked Chromium theme if needed.
+
+```bash
+bash install.sh --theme classic
+bash install.sh --theme matrix --dry-run
+bash install.sh --theme matrix
+```
+
+**Matrix Black** uses a matte graphite desktop, green digital rain, a solid
+48 px dock, a dark panel, green Astra Monitor indicators, Adwaita icons and cursor,
+and matching GTK, Ptyxis, VS Code and browser palettes. The optional GDM setup
+uses the Matrix wallpaper and green accent with the shared logo.
+
+![Matrix Black wallpaper](themes/matrix/assets/wallpaper.png)
+
+## What's included in the classic theme
 
 | Component | Configuration |
 |---|---|

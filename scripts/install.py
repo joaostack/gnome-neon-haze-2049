@@ -31,6 +31,36 @@ STAMP = datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
 BACKUP = STATE / "neon-haze-2049" / "backups" / STAMP
 
 
+class Theme:
+    def __init__(self, name):
+        self.matrix = name == "matrix"
+        self.root = ROOT / "themes/matrix" if self.matrix else ROOT
+        self.assets = self.root / "assets"
+        self.config = self.root / "config"
+        self.label = "Matrix Black" if self.matrix else "Neon Haze Noir"
+        self.slug = "matrix-black" if self.matrix else "neon-haze-noir"
+        self.palette = "Matrix-Black" if self.matrix else "NeonHaze-Noir"
+        self.accent = "#50fa90" if self.matrix else "#ffb86c"
+
+
+def choose_theme(requested):
+    if requested:
+        return requested
+    if not sys.stdin.isatty():
+        return "classic"
+    print("\n  NEON HAZE 2049  /  GNOME\n")
+    print("  1  Clássico (padrão)   · Neon Haze Noir, âmbar e ciano")
+    print("  2  Matrix Black        · Preto fosco e verde fósforo\n")
+    while True:
+        try:
+            choice = input("Escolha [1]: ").strip()
+        except (EOFError, KeyboardInterrupt):
+            raise SystemExit("\nInstalação cancelada.") from None
+        if choice in ("", "1", "2"):
+            return "matrix" if choice == "2" else "classic"
+        print("Opção inválida. Digite 1 ou 2.")
+
+
 def run(*args, check=True, capture=False, input=None):
     return subprocess.run(args, check=check, text=True, input=input,
                           stdout=subprocess.PIPE if capture else None,
@@ -98,7 +128,7 @@ def install_packages():
         run("sudo", "dnf", "install", "-y", *missing)
 
 
-def install_assets():
+def install_assets(theme):
     icons = DATA / "icons"
     icons.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as temp:
@@ -119,14 +149,14 @@ def install_assets():
         for font in folder.iterdir():
             put(font, DATA / "fonts" / ("NeonHaze-2049-" + folder.name) / font.name)
     run("fc-cache", "-f")
-    wallpaper = DATA / "neon-haze-2049" / "wallpaper.png"
-    put(ASSETS / "wallpaper.png", wallpaper)
-    put(ASSETS / "ptyxis/NeonHaze-Noir.palette",
-        DATA / "org.gnome.Ptyxis/palettes/NeonHaze-Noir.palette")
+    wallpaper = DATA / "neon-haze-2049" / ("matrix.png" if theme.matrix else "wallpaper.png")
+    put(theme.assets / "wallpaper.png", wallpaper)
+    put(theme.assets / f"ptyxis/{theme.palette}.palette",
+        DATA / f"org.gnome.Ptyxis/palettes/{theme.palette}.palette")
     return wallpaper
 
 
-def install_rewaita():
+def install_rewaita(theme):
     if run("flatpak", "info", APP, check=False, capture=True).returncode:
         run("flatpak", "remote-add", "--user", "--if-not-exists", "flathub",
             "https://flathub.org/repo/flathub.flatpakrepo")
@@ -153,10 +183,10 @@ def install_rewaita():
                 "io.github.gillesdegottex.FMIT")
     appdata = HOME / ".var/app" / APP / "data"
     prefs = appdata / "prefs.json"
-    preset = appdata / "dark/Neon Haze Noir.css"
-    put(ASSETS / "rewaita/Neon Haze Noir.css", preset)
+    preset = appdata / f"dark/{theme.label}.css"
+    put(theme.assets / f"rewaita/{theme.label}.css", preset)
     current = read_json(prefs) if prefs.exists() else {}
-    current.update(read_json(ASSETS / "rewaita/prefs.json"))
+    current.update(read_json(theme.assets / "rewaita/prefs.json"))
     write(prefs, json.dumps(current, indent=2) + "\n")
     # Block Rewaita's optional browser access. Our separate userChrome installer
     # touches only visual assets in the selected Firefox profile.
@@ -167,14 +197,14 @@ def install_rewaita():
                      "~/.config/mozilla/firefox", "~/.var/app/net.waterfox.waterfox/.waterfox",
                      "~/.librewolf", "~/.zen", "~/.var/app/app.zen_browser.zen")
     run("flatpak", "run", *("--nofilesystem=" + p for p in browser_paths),
-        "--nofilesystem=~/.local/share/themes", APP, "--theme=neon-haze-noir")
+        "--nofilesystem=~/.local/share/themes", APP, f"--theme={theme.slug}")
     # Some versions rewrite default preferences while starting the CLI.
     prefs.write_text(json.dumps(current, indent=2) + "\n", encoding="utf-8")
     for ver in ("3", "4"):
         css = (CONF / f"gtk-{ver}.0/rewaita.css").read_text()
         if re.search(r"\*\s*\{\s*border-radius:\s*0(?:px)?\s*;", css):
             raise RuntimeError("Rewaita produced sharp corners; stop and inspect preferences.")
-        if "#ffb86c" not in css:
+        if theme.accent not in css.lower():
             raise RuntimeError("Rewaita did not generate the expected accent.")
 
 
@@ -187,7 +217,7 @@ def extension_info(uuid, major):
     return info
 
 
-def install_extensions():
+def install_extensions(theme):
     major = re.search(r"\d+", run("gnome-shell", "--version", capture=True).stdout).group()
     wanted = read_json(CONFIG / "extensions.json")
     enabled = []
@@ -210,7 +240,9 @@ def install_extensions():
         enabled.append(uuid)
     snapshot_dconf("/org/gnome/shell/")
     for file in sorted((CONFIG / "extensions").glob("*.ini")):
-        load_dconf(f"/org/gnome/shell/extensions/{file.stem}/", file.read_text())
+        override = theme.config / "extensions" / file.name
+        source = override if override.exists() else file
+        load_dconf(f"/org/gnome/shell/extensions/{file.stem}/", source.read_text())
     # Merge enabled extensions; do not remove unrelated entries.
     raw = run("gsettings", "get", "org.gnome.shell", "enabled-extensions", capture=True).stdout.strip()
     existing = ast.literal_eval(raw.removeprefix("@as "))
@@ -220,8 +252,8 @@ def install_extensions():
     print("GNOME extensions installed/configured. Log out/in to load newly installed extensions.")
 
 
-def apply_appearance(wallpaper):
-    c = read_json(CONFIG / "appearance.json")
+def apply_appearance(wallpaper, theme):
+    c = read_json(theme.config / "appearance.json")
     snapshot_dconf("/org/gnome/desktop/interface/")
     snapshot_dconf("/org/gnome/desktop/background/")
     snapshot_dconf("/org/gnome/Ptyxis/")
@@ -268,15 +300,15 @@ def patch_jsonc(text, updates):
     return text
 
 
-def configure_vscode():
+def configure_vscode(theme):
     if not shutil.which("code"):
         print("VS Code not installed; theme sources are in assets/vscode.")
         return
     # Install a real VSIX through the supported CLI, not a copied cache.
     with tempfile.TemporaryDirectory() as temp:
-        vsix = Path(temp) / "neon-haze-noir.vsix"
+        vsix = Path(temp) / f"{theme.slug}.vsix"
         with zipfile.ZipFile(vsix, "w", zipfile.ZIP_DEFLATED) as archive:
-            archive.write(ASSETS / "vscode/extension.vsixmanifest", "extension.vsixmanifest")
+            archive.write(theme.assets / "vscode/extension.vsixmanifest", "extension.vsixmanifest")
             archive.writestr("[Content_Types].xml",
                 '<?xml version="1.0" encoding="utf-8"?>'
                 '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
@@ -284,12 +316,12 @@ def configure_vscode():
                 '<Default Extension="md" ContentType="text/markdown"/>'
                 '<Default Extension="vsixmanifest" ContentType="text/xml"/>'
                 '</Types>')
-            for part in ("package.json", "README.md", "themes/neon-haze-noir-color-theme.json"):
-                archive.write(ASSETS / "vscode" / part, "extension/" + part)
+            for part in ("package.json", "README.md", f"themes/{theme.slug}-color-theme.json"):
+                archive.write(theme.assets / "vscode" / part, "extension/" + part)
         run("code", "--install-extension", str(vsix))
     manifest = CONF / "Code/User/settings.json"
     text = manifest.read_text() if manifest.exists() else "{}\n"
-    changes = {"workbench.colorTheme": "Neon Haze Noir",
+    changes = {"workbench.colorTheme": theme.label,
                "editor.fontFamily": "'JetBrainsMono Nerd Font', monospace",
                "terminal.integrated.fontFamily": "'JetBrainsMono Nerd Font', monospace"}
     write(manifest, patch_jsonc(text, changes))
@@ -313,12 +345,12 @@ def firefox_profiles():
             yield profile
 
 
-def configure_browsers():
+def configure_browsers(theme):
     marker = '@import url("neon-haze.css");'
     for profile in dict.fromkeys(firefox_profiles()):
         chrome = profile / "chrome"
         chrome.mkdir(exist_ok=True)
-        put(ASSETS / "browsers/firefox/neon-haze.css", chrome / "neon-haze.css")
+        put(theme.assets / "browsers/firefox/neon-haze.css", chrome / "neon-haze.css")
         css = chrome / "userChrome.css"
         text = css.read_text() if css.exists() else ""
         if marker not in text:
@@ -333,11 +365,11 @@ def configure_browsers():
         elif re.search(r'"'+re.escape(pref)+r'"\s*,\s*false', text):
             print("Firefox explicitly disables userChrome; enable it manually if desired.")
     dest = DATA / "neon-haze-2049/chromium"
-    put(ASSETS / "browsers/chromium/manifest.json", dest / "manifest.json")
+    put(theme.assets / "browsers/chromium/manifest.json", dest / "manifest.json")
     print("Firefox appearance staged. Chrome/Chromium: choose Load unpacked in chrome://extensions and select", dest)
 
 
-def configure_gdm():
+def configure_gdm(theme):
     # For operating systems using the standard GDM dconf profile.
     profile = Path("/etc/dconf/profile/gdm")
     if not profile.exists():
@@ -354,9 +386,9 @@ def configure_gdm():
         run("sudo", "cp", "-a", target, target + ".backup-" + STAMP)
     run("sudo", "install", "-D", "-m", "0644", str(ASSETS/"gdm-logo.png"),
         "/usr/local/share/neon-haze-2049/gdm-logo.png")
-    run("sudo", "install", "-D", "-m", "0644", str(ASSETS/"wallpaper.png"),
+    run("sudo", "install", "-D", "-m", "0644", str(theme.assets / "wallpaper.png"),
         "/usr/local/share/neon-haze-2049/wallpaper.png")
-    run("sudo", "install", "-D", "-m", "0644", str(CONFIG/"gdm/90-neon-haze"), target)
+    run("sudo", "install", "-D", "-m", "0644", str(theme.config / "gdm/90-neon-haze"), target)
     run("sudo", "dconf", "update")
     print("GDM appearance configuration installed; takes effect on the next greeter session.")
 
@@ -367,29 +399,32 @@ def main():
     p.add_argument("--browsers-only", action="store_true", help="only install browser themes")
     p.add_argument("--skip-browsers", action="store_true")
     p.add_argument("--gdm", action="store_true", help="opt in to supported GDM appearance settings")
+    p.add_argument("--theme", choices=("classic", "matrix"), help="select a theme without the menu")
     args = p.parse_args()
+    theme = Theme(choose_theme(args.theme))
     plan = ("browser themes" if args.browsers_only else
-            "Fedora packages, fonts, cursor/icons, wallpaper, Rewaita, Flatpak, GNOME extensions, Ptyxis, VS Code and browsers")
-    print("Neon Haze 2049:", plan)
+            "Fedora packages, fonts, cursor/icons, wallpaper, Rewaita, Flatpak, GNOME extensions, Ptyxis, VS Code"
+            + ("" if args.skip_browsers else " and browsers"))
+    print(f"Neon Haze 2049 / {theme.label}:", plan)
     if args.dry_run:
-        print("No changes made. GDM:", "opt-in" if args.gdm else "skipped")
+        print("No changes made. GDM:", "opt-in" if args.gdm and not args.browsers_only else "skipped")
         return
     if os.geteuid() == 0:
         raise SystemExit("Run as your normal GNOME user, not root.")
     BACKUP.mkdir(parents=True)
     if args.browsers_only:
-        configure_browsers()
+        configure_browsers(theme)
     else:
         if not Path("/etc/fedora-release").exists():
             raise SystemExit("This installer is designed for Fedora Workstation.")
         install_packages()
-        wallpaper = install_assets()
-        install_rewaita()
-        apply_appearance(wallpaper)
-        install_extensions()
-        configure_vscode()
-        if not args.skip_browsers: configure_browsers()
-        if args.gdm: configure_gdm()
+        wallpaper = install_assets(theme)
+        install_rewaita(theme)
+        apply_appearance(wallpaper, theme)
+        install_extensions(theme)
+        configure_vscode(theme)
+        if not args.skip_browsers: configure_browsers(theme)
+        if args.gdm: configure_gdm(theme)
     print("Completed. Backups:", BACKUP)
     print("Restart themed apps; log out/in for GNOME extensions.")
 

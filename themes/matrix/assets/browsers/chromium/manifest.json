@@ -1,0 +1,74 @@
+{
+  "manifest_version": 3,
+  "name": "Matrix Black",
+  "version": "1.0.0",
+  "description": "Matte black with phosphor green accents.",
+  "theme": {
+    "colors": {
+      "frame": [
+        11,
+        14,
+        12
+      ],
+      "frame_inactive": [
+        13,
+        17,
+        14
+      ],
+      "toolbar": [
+        16,
+        20,
+        17
+      ],
+      "tab_text": [
+        80,
+        250,
+        144
+      ],
+      "tab_background_text": [
+        213,
+        234,
+        221
+      ],
+      "bookmark_text": [
+        213,
+        234,
+        221
+      ],
+      "ntp_background": [
+        6,
+        9,
+        7
+      ],
+      "ntp_text": [
+        213,
+        234,
+        221
+      ],
+      "ntp_link": [
+        71,
+        225,
+        177
+      ],
+      "button_background": [
+        25,
+        32,
+        27
+      ],
+      "omnibox_background": [
+        6,
+        9,
+        7
+      ],
+      "omnibox_text": [
+        213,
+        234,
+        221
+      ]
+    },
+    "properties": {
+      "ntp_background_alignment": "center",
+      "ntp_background_repeat": "no-repeat"
+    }
+  }
+}

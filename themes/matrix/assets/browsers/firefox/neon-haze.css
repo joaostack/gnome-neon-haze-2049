@@ -1,0 +1,24 @@
+/* Matrix Black - Firefox chrome only; no web content styling. */
+:root {
+  --toolbar-bgcolor: #101411 !important;
+  --toolbar-color: #d5eadd !important;
+  --lwt-accent-color: #0b0e0c !important;
+  --lwt-text-color: #d5eadd !important;
+  --toolbar-field-background-color: #060907 !important;
+  --toolbar-field-color: #d5eadd !important;
+  --toolbar-field-focus-background-color: #19201b !important;
+  --toolbar-field-focus-color: #d5eadd !important;
+  --toolbar-field-focus-border-color: #50fa90 !important;
+  --toolbarbutton-icon-fill: #d5eadd !important;
+  --toolbarbutton-hover-background: #2a3a30 !important;
+  --toolbarbutton-active-background: #324638 !important;
+  --tab-selected-bgcolor: #19201b !important;
+  --tab-selected-textcolor: #50fa90 !important;
+  --panel-background: #131915 !important;
+  --panel-color: #d5eadd !important;
+  --panel-border-color: #2a3a30 !important;
+}
+#navigator-toolbox { background-color: #0b0e0c !important; color: #d5eadd !important; }
+.tab-background[selected] { background-color: #19201b !important; border-radius: 8px !important; }
+.tabbrowser-tab[selected] .tab-label { color: #50fa90 !important; }
+#urlbar-background { border-radius: 8px !important; }
