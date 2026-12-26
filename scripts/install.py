@@ -78,7 +78,7 @@ def choose_theme(requested, allow_cleanup=True):
     width = shutil.get_terminal_size().columns
     rule = colored("─" * min(54, max(12, width - 6)), "#566680")
     print("\n  " + colored("◢ NEON HAZE", "#ffb86c", True) + colored("  2049", "#77dde0", True))
-    print("  GNOME   /   Hatter\n  " + rule)
+    print("  GNOME   /   Papirus-Dark\n  " + rule)
     options = {}
     for i, name in enumerate(THEMES, 1):
         theme = Theme(name)
@@ -201,39 +201,33 @@ def install_packages():
         run("sudo", "dnf", "install", "-y", *missing)
 
 
-HATTER_REV = "88440688f22f2475746b4116d85218c4df84d836"
 ICON_MARKER = ".neon-haze-managed"
 
 
-def ensure_hatter(icons):
-    for root in (icons, HOME / ".icons", Path("/usr/local/share/icons"), Path("/usr/share/icons")):
-        base = root / "Hatter"
-        if (base / "index.theme").is_file() and (base / "scalable/apps").is_dir():
-            return
-        if base == icons / "Hatter" and (base.exists() or base.is_symlink()):
-            raise SystemExit(f"Instalação incompleta do Hatter preservada em {base}")
-    if not shutil.which("git"):
-        raise SystemExit("Instale o Git para baixar a base Hatter.")
-    print("  ▸ Baixando a base Hatter do GitHub", flush=True)
-    with tempfile.TemporaryDirectory(dir=icons) as temp:
-        git = ("git", "-C", temp)
-        try:
-            run(*git, "init", "-q")
-            run(*git, "fetch", "--depth=1", "https://github.com/Mibea/Hatter.git", HATTER_REV)
-            run(*git, "checkout", HATTER_REV, "--", "Hatter", "AUTHORS", "COPYING")
-        except subprocess.CalledProcessError as error:
-            raise SystemExit("Falha ao baixar Hatter. Verifique a conexão e tente novamente.") from error
-        source = Path(temp) / "Hatter"
-        if not (source / "index.theme").is_file() or not (source / "scalable/apps").is_dir():
-            raise SystemExit("Base Hatter incompleta.")
-        for name in ("AUTHORS", "COPYING"):
-            shutil.copy2(Path(temp) / name, source / name)
-        install_icon_dir(source, icons)
+def papirus_available():
+    for root in (DATA / "icons", HOME / ".icons", Path("/usr/local/share/icons"), Path("/usr/share/icons")):
+        base = root / "Papirus-Dark"
+        if (base / "index.theme").is_file():
+            if not (base / "48x48/apps").is_dir():
+                raise SystemExit(f"Papirus-Dark incompleto em {base}. Verifique a base Papirus.")
+            return True
+    return False
+
+
+def ensure_papirus():
+    if papirus_available():
+        return
+    if not shutil.which("dnf"):
+        raise SystemExit("Instale o pacote papirus-icon-theme para usar Papirus-Dark.")
+    print("  ▸ Instalando papirus-icon-theme via DNF", flush=True)
+    run("sudo", "dnf", "install", "-y", "papirus-icon-theme")
+    if not papirus_available():
+        raise SystemExit("Papirus-Dark indisponível após a instalação. Verifique papirus-icon-theme.")
 
 
 def install_icon_dir(source, icons):
     dest = icons / source.name
-    if source.name.startswith("Hatter"):
+    if source.name.startswith("Papirus-Dark-NeonHaze-"):
         (source / ICON_MARKER).touch()
     if shutil.which("gtk-update-icon-cache"):
         run("gtk-update-icon-cache", "-f", "-t", str(source), capture=True)
@@ -256,14 +250,14 @@ def install_icons(theme):
             archive.extractall(temp, filter="data")
         source = Path(temp) / variant
         if not all(path.is_file() for path in (
-            source / "index.theme", source / "scalable/places/folder.svg",
+            source / "index.theme", source / "48x48/places/folder.svg",
             Path(temp) / cursor / "index.theme", Path(temp) / cursor / "cursors/left_ptr",
         )):
             raise RuntimeError(f"Incomplete icon bundle: {theme.label}")
         dest = icons / variant
         if (dest.exists() or dest.is_symlink()) and not (dest / "index.theme").is_file():
             raise SystemExit(f"Variante incompleta preservada em {dest}")
-        ensure_hatter(icons)
+        ensure_papirus()
         if not dest.exists():
             install_icon_dir(source, icons)
         install_icon_dir(Path(temp) / cursor, icons)
@@ -698,6 +692,10 @@ def clean_assets():
         archive_theme_file(folder / theme.default_file)
         for choice in theme.wallpapers[1:]:
             archive_theme_file(folder / f"{theme.slug}-{choice}.png")
+    # Earlier releases marked local Hatter copies. Leave user installations alone.
+    for legacy in icons.glob("Hatter-*"):
+        if (legacy / ICON_MARKER).is_file():
+            archive_theme_file(legacy)
     if (icons / "Hatter" / ICON_MARKER).is_file() and not any(icons.glob("Hatter-*")):
         archive_theme_file(icons / "Hatter")
     for profile in firefox_profiles():
@@ -817,7 +815,7 @@ def main():
             p.error(str(error))
         print("  Fundo ·", "Original" if choice == "default" else choice.title())
     plan = ("Só papel de parede" if args.wallpaper_only else
-            "Ícones Hatter e cursor" if args.icons_only else
+            "Ícones Papirus-Dark e cursor" if args.icons_only else
             "Navegadores" if args.browsers_only else "Instalação completa")
     print(colored(f"  ◆ {theme.label}  /  {plan}", theme.accent, True))
     if not partial:
@@ -836,7 +834,7 @@ def main():
     if args.wallpaper_only:
         step("Aplicando fundo", apply_wallpaper, install_wallpaper(theme, choice))
     elif args.icons_only:
-        step("Instalando Hatter e cursor", install_icons, theme)
+        step("Instalando Papirus-Dark e cursor", install_icons, theme)
         apply_icons(theme)
     elif args.browsers_only:
         step("Configurando navegadores", configure_browsers, theme)

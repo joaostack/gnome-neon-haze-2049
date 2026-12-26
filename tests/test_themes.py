@@ -36,12 +36,12 @@ class ThemeTests(unittest.TestCase):
             installer.os.environ["NO_COLOR"] = "1"
             self.assertEqual(installer.colored("A", "#ffb86c"), "A")
 
-    def test_hatter_variants(self):
-        colors = ["orange", "green", "blue", "pink", "purple", "red", "teal"]
+    def test_papirus_variants(self):
+        colors = ["orange", "green", "blue", "pink", "violet", "red", "teal"]
         for key, color in zip(installer.THEMES, colors, strict=True):
             t = installer.Theme(key)
             interface = installer.read_json(t.config / "appearance.json")["org.gnome.desktop.interface"]
-            self.assertEqual(interface["icon-theme"], repr(f"Hatter-{color.title()}"))
+            self.assertEqual(interface["icon-theme"], repr(f"Papirus-Dark-NeonHaze-{color.title()}"))
             self.assertEqual(interface["cursor-size"], "24")
             self.assertIn(t.accent, (t.assets / f"ptyxis/{t.palette}.palette").read_text().lower())
             self.assertIn(t.accent, (t.assets / "rewaita" / (t.label + ".css")).read_text().lower())
@@ -103,6 +103,14 @@ class ThemeTests(unittest.TestCase):
                 settings = installer.read_json(Path(temp) / "Code/User/settings.json")
                 self.assertEqual(settings["workbench.colorTheme"], t.label)
 
+    def test_papirus_dependency(self):
+        with patch.object(installer, "papirus_available", side_effect=[False, True, True]), \
+                patch.object(installer.shutil, "which", return_value="/usr/bin/dnf"), \
+                patch.object(installer, "run") as run:
+            installer.ensure_papirus()
+            installer.ensure_papirus()
+            run.assert_called_once_with("sudo", "dnf", "install", "-y", "papirus-icon-theme")
+
     def test_matrix_icons_only(self):
         with tempfile.TemporaryDirectory() as temp, \
                 patch.object(installer, "DATA", Path(temp)), \
@@ -111,23 +119,23 @@ class ThemeTests(unittest.TestCase):
                 patch.object(installer, "settings") as settings, \
                 patch.object(installer.os, "geteuid", return_value=1000), \
                 patch.object(installer.sys, "argv", ["install.py", "--theme", "matrix", "--icons-only"]):
-            base = Path(temp) / "icons/Hatter"
-            (base / "scalable/apps").mkdir(parents=True)
+            base = Path(temp) / "icons/Papirus-Dark"
+            (base / "48x48/apps").mkdir(parents=True)
             (base / "index.theme").write_text("existing")
             installer.main()
             settings.assert_called_once_with("org.gnome.desktop.interface", {
-                "icon-theme": "'Hatter-Green'",
+                "icon-theme": "'Papirus-Dark-NeonHaze-Green'",
                 "cursor-theme": "'Matrix-Black-Cursor'",
                 "cursor-size": "24",
             })
             icons = Path(temp) / "icons"
             self.assertEqual({p.name for p in icons.iterdir()},
-                             {"Hatter", "Hatter-Green", "Matrix-Black-Cursor"})
+                             {"Papirus-Dark", "Papirus-Dark-NeonHaze-Green", "Matrix-Black-Cursor"})
             self.assertEqual((base / "index.theme").read_text(), "existing")
             self.assertFalse((base / installer.ICON_MARKER).exists())
-            variant = icons / "Hatter-Green"
-            self.assertIn("Inherits=Hatter", (variant / "index.theme").read_text())
-            self.assertTrue((variant / "scalable/places/folder.svg").is_file())
+            variant = icons / "Papirus-Dark-NeonHaze-Green"
+            self.assertIn("Inherits=Papirus-Dark", (variant / "index.theme").read_text())
+            self.assertTrue((variant / "48x48/places/folder.svg").is_file())
             for name in ("default", "left_ptr", "text", "pointer", "wait", "nwse-resize"):
                 data = (icons / "Matrix-Black-Cursor/cursors" / name).read_bytes()
                 self.assertEqual(data[:4], b"Xcur")

@@ -67,8 +67,14 @@ class CleanupTests(unittest.TestCase):
                 for name in ("Hatter", "Hatter-Purple", "Hatter-Green", "candy-icons"):
                     (icons / name).mkdir(parents=True)
                 (icons / "Hatter-Purple" / app.ICON_MARKER).touch()
+                variant = icons / "Papirus-Dark-NeonHaze-Violet"
+                variant.mkdir()
+                (variant / app.ICON_MARKER).touch()
+                (icons / "Papirus-Dark").mkdir()
                 app.clean_gtk()
                 app.clean_assets()
+                self.assertFalse(variant.exists())
+                self.assertTrue((icons / "Papirus-Dark").exists())
                 self.assertFalse((icons / "Hatter-Purple").exists())
                 for name in ("Hatter", "Hatter-Green", "candy-icons"):
                     self.assertTrue((icons / name).exists())

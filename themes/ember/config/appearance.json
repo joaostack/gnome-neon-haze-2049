@@ -6,7 +6,7 @@
     "cursor-theme": "'NeonHaze-ember-Cursor'",
     "font-name": "'Space Grotesk Medium 11'",
     "gtk-theme": "'adw-gtk3-dark'",
-    "icon-theme": "'Hatter-Red'",
+    "icon-theme": "'Papirus-Dark-NeonHaze-Red'",
     "monospace-font-name": "'JetBrainsMono Nerd Font 12'"
   },
   "org.gnome.Ptyxis": {

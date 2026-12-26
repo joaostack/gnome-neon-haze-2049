@@ -19,23 +19,23 @@ Neon Haze Noir. Choose **2–7** for the other themes, **0** for cleanup or
 **q** to quit. The installer shows color swatches in compatible terminals.
 Use `NO_COLOR=1 bash install.sh` to disable colors.
 
-| Key | Theme | Hatter variant | CLI |
+| Key | Theme | Papirus-Dark folders | CLI |
 | --- | --- | --- | --- |
 | 1 | Neon Haze Noir | Orange | `classic` |
 | 2 | Matrix Black | Green | `matrix` |
 | 3 | Arctic Pulse | Blue | `arctic` |
 | 4 | Sakura Dusk | Pink | `sakura` |
-| 5 | Violet Orbit | Purple | `violet` |
+| 5 | Violet Orbit | Violet | `violet` |
 | 6 | Ember Core | Red | `ember` |
 | 7 | Abyss Tide | Teal | `abyss` |
 
-All seven use a 48 px dock, a matching cursor and the Hatter family.
-Each bundle contains colored folders and a cursor. Application icons come from
-the shared Hatter base. The installer reuses an existing base or downloads the
-pinned revision once using Git (internet required on first install). Existing
-local Hatter variants are preserved. Cleanup archives only marked Hatter copies
-and keeps the base if other Hatter variants remain. Older unmarked Tela and
-Candy folders are left in place.
+All seven use a 48 px dock, a matching cursor and Papirus-Dark application icons.
+The installer reuses Papirus-Dark or installs Fedora's `papirus-icon-theme`
+via sudo and DNF, including in `--icons-only` mode. Local themes named
+`Papirus-Dark-NeonHaze-<Color>` inherit from Papirus-Dark and override folder
+icons without editing the shared package. Cleanup keeps the package and
+archives only marked Neon Haze variants and legacy managed Hatter copies.
+
 To update just the classic icon set, run `bash install.sh --theme classic --icons-only`.
 
 | Arctic Pulse | Sakura Dusk | Violet Orbit |
@@ -59,7 +59,7 @@ bash install.sh --theme matrix --icons-only
 ```
 
 **Matrix Black** uses a matte graphite desktop, green digital rain, a solid
-48 px dock, a dark panel, green Astra Monitor indicators, Hatter-Green icons,
+48 px dock, a dark panel, green Astra Monitor indicators, Papirus-Dark icons with green folders,
 a phosphor-green Matrix Black cursor with a graphite outline,
 and matching GTK, Ptyxis, VS Code and browser palettes. The optional GDM setup
 uses the Matrix wallpaper and green accent with the shared logo.
@@ -89,7 +89,7 @@ bash install.sh --theme matrix --wallpaper signal --wallpaper-only
 
 | Component | Configuration |
 |---|---|
-| GNOME | Space Grotesk Medium, orange accent, dark UI, Hatter-Orange, amber Adwaita-derived cursor |
+| GNOME | Space Grotesk Medium, orange accent, dark UI, Papirus-Dark with orange folders, amber Adwaita-derived cursor |
 | Shell | Dash to Dock (48 px), Blur My Shell custom noir panel, Astra Monitor (CPU/GPU/RAM in amber/cyan/pink) |
 | Extensions | Inventory of 13 enabled extensions and their portable dconf settings |
 | GTK 3 / 4, libadwaita | Rewaita dark preset, rounded corners, amber accents |
@@ -225,7 +225,7 @@ fresh-install visual check remains to be done on another Fedora VM.
 ## Credits & licensing
 
 - Original configuration, visuals, palette, theme and script: João / Jarvis (OpenAI). See LICENSE.
-- [Hatter](https://github.com/Mibea/Hatter) at 88440688f22f2475746b4116d85218c4df84d836. Seven variants generated with the upstream build script. Each includes AUTHORS and COPYING (GPLv3).
+- [Papirus](https://github.com/PapirusDevelopmentTeam/papirus-icon-theme) at e37bfc3183379430e26bf46769c7e8cd715a8c10. Each bundle includes unmodified folder SVGs under standard icon names, AUTHORS and LICENSE (GPLv3).
 - All seven cursors: recolored Adwaita cursor artwork by the [GNOME Project](https://www.gnome.org/), CC BY-SA 3.0; original shapes, modified colors, original notices included in archive. Modifications distributed under the same CC BY-SA license.
 - [Space Grotesk](https://github.com/floriankarsten/space-grotesk) and [JetBrains Nerd Font](https://github.com/ryanoasis/nerd-fonts) v3.5.1: OFL notices included beside fonts; non-Mono variant intentional.
 - [Rewaita](https://github.com/swordpuffin/rewaita) handles GTK theming. Extensions are installed directly from [GNOME Extensions](https://extensions.gnome.org/), under their respective upstream licenses, not republished here.
