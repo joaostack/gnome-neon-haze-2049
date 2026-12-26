@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Install Neon Haze 2049 on Fedora Workstation, without replacing user data."""
+"""Install Neon Haze 2049 on GNOME, without replacing user data."""
 import argparse
 import ast
 import configparser
 import datetime
 import json
 import os
+import platform
 from pathlib import Path
 import re
 import shutil
@@ -13,6 +14,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
@@ -192,13 +194,61 @@ def settings(schema, values):
         run("gsettings", "set", schema, key, value)
 
 
-def install_packages():
-    packages = ["gnome-shell", "gnome-shell-extension-places-menu", "adw-gtk3-theme",
-                "ptyxis", "flatpak", "dconf", "fontconfig", "python3-gobject"]
-    missing = [p for p in packages if run("rpm", "-q", p, check=False,
-                                        capture=True).returncode]
+PACKAGES = {
+    "dnf": ("dconf", "gnome-shell-extension-places-menu", "adw-gtk3-theme", "ptyxis", "python3-gobject"),
+    "apt-get": ("dconf-cli", "gnome-shell-extensions", "libglib2.0-bin"),
+    "pacman": ("dconf", "gnome-shell-extensions", "adw-gtk-theme", "ptyxis", "glib2"),
+}
+INSTALL = {
+    "dnf": ("dnf", "install", "-y"),
+    "apt-get": ("apt-get", "install", "-y", "--no-remove"),
+    "pacman": ("pacman", "-S", "--needed"),
+}
+
+
+def detect_manager():
+    try:
+        release = platform.freedesktop_os_release()
+    except OSError:
+        return None
+    families = {"fedora": "dnf", "ubuntu": "apt-get", "debian": "apt-get", "arch": "pacman"}
+    for name in [release.get("ID", ""), *release.get("ID_LIKE", "").split()]:
+        if name.lower() in families:
+            return families[name.lower()]
+    return None
+
+
+def package_installed(manager, package):
+    if manager == "apt-get":
+        status = run("dpkg-query", "-W", "-f=${db:Status-Status}", package, check=False, capture=True)
+        return status.returncode == 0 and status.stdout.strip() == "installed"
+    query = ("rpm", "-q") if manager == "dnf" else ("pacman", "-Q")
+    return run(*query, package, check=False, capture=True).returncode == 0
+
+
+def install_packages(icons_only=False):
+    manager = detect_manager()
+    if not manager or not shutil.which(manager):
+        raise SystemExit("Gerenciador indisponível. Use Fedora, Ubuntu, Debian ou Arch com GNOME.")
+    packages = [] if icons_only else ["flatpak", "fontconfig", *PACKAGES[manager]]
+    if icons_only or not papirus_available():
+        packages.append("papirus-icon-theme")
+    if manager == "apt-get" and not icons_only:
+        if run("apt-cache", "show", "ptyxis", check=False, capture=True).returncode == 0:
+            packages.append("ptyxis")
+    missing = [name for name in packages if not package_installed(manager, name)]
     if missing:
-        run("sudo", "dnf", "install", "-y", *missing)
+        print("  ▸", manager, "·", ", ".join(missing), flush=True)
+        run("sudo", *INSTALL[manager], *missing)
+
+
+def check_desktop():
+    desktop = os.environ.get("XDG_CURRENT_DESKTOP", "").upper().split(":")
+    if not shutil.which("gnome-shell") or (desktop != [""] and "GNOME" not in desktop):
+        raise SystemExit("Abra uma sessão GNOME para instalar o tema completo.")
+    keys = run("gsettings", "list-keys", "org.gnome.desktop.interface", capture=True).stdout
+    if "color-scheme" not in keys.splitlines():
+        raise SystemExit("A instalação completa requer GNOME com suporte a color-scheme (42+).")
 
 
 ICON_MARKER = ".neon-haze-managed"
@@ -217,10 +267,7 @@ def papirus_available():
 def ensure_papirus():
     if papirus_available():
         return
-    if not shutil.which("dnf"):
-        raise SystemExit("Instale o pacote papirus-icon-theme para usar Papirus-Dark.")
-    print("  ▸ Instalando papirus-icon-theme via DNF", flush=True)
-    run("sudo", "dnf", "install", "-y", "papirus-icon-theme")
+    install_packages(icons_only=True)
     if not papirus_available():
         raise SystemExit("Papirus-Dark indisponível após a instalação. Verifique papirus-icon-theme.")
 
@@ -280,6 +327,11 @@ def install_assets(theme):
         DATA / f"org.gnome.Ptyxis/palettes/{theme.palette}.palette")
 
 
+def has_accent():
+    keys = run("gsettings", "list-keys", "org.gnome.desktop.interface", capture=True).stdout
+    return "accent-color" in keys.splitlines()
+
+
 def install_rewaita(theme):
     if run("flatpak", "info", APP, check=False, capture=True).returncode:
         run("flatpak", "remote-add", "--user", "--if-not-exists", "flathub",
@@ -324,8 +376,14 @@ def install_rewaita(theme):
     # Its prefs.json alone only selects the accent outside GNOME.
     snapshot_dconf("/org/gnome/desktop/interface/")
     interface = read_json(theme.config / "appearance.json")["org.gnome.desktop.interface"]
-    settings("org.gnome.desktop.interface", {k: interface[k] for k in ("accent-color", "color-scheme")})
-    run("flatpak", "run", *("--nofilesystem=" + p for p in browser_paths),
+    native = has_accent()
+    keys = ("accent-color", "color-scheme") if native else ("color-scheme",)
+    settings("org.gnome.desktop.interface", {k: interface[k] for k in keys})
+    # Without GNOME's accent key, let this Rewaita process use the preset accent.
+    env = [] if native else ["--env=XDG_CURRENT_DESKTOP=Generic"]
+    if not native:
+        print("  GNOME sem destaque nativo. Usando a cor do tema no Rewaita.")
+    run("flatpak", "run", *env, *("--nofilesystem=" + p for p in browser_paths),
         "--nofilesystem=~/.local/share/themes", APP, f"--theme={theme.slug}")
     # Some versions rewrite default preferences while starting the CLI.
     prefs.write_text(json.dumps(current, indent=2) + "\n", encoding="utf-8")
@@ -358,25 +416,41 @@ def install_extensions(theme):
     major = re.search(r"\d+", run("gnome-shell", "--version", capture=True).stdout).group()
     wanted = read_json(CONFIG / "extensions.json")
     enabled = []
+    system = Path("/usr/share/gnome-shell/extensions")
+    ubuntu = {}
+    if "ubuntu" in os.environ.get("XDG_CURRENT_DESKTOP", "").lower().split(":"):
+        ubuntu = {
+            "dash-to-dock@micxgx.gmail.com": "ubuntu-dock@ubuntu.com",
+            "appindicatorsupport@rgcjonas.gmail.com": "ubuntu-appindicators@ubuntu.com",
+            "tiling-assistant@leleat-on-github": "tiling-assistant@ubuntu.com",
+        }
     for entry in wanted:
         uuid = entry["uuid"]
         exists = any((base / uuid / "metadata.json").is_file() for base in
-                     (DATA / "gnome-shell/extensions", Path("/usr/share/gnome-shell/extensions")))
-        if not exists:
-            info = extension_info(uuid, major)
-            with tempfile.TemporaryDirectory() as temp:
-                file = Path(temp) / "extension.zip"
-                with urllib.request.urlopen(EGO + info["download_url"], timeout=60) as response:
-                    with file.open("wb") as out:
-                        shutil.copyfileobj(response, out)
-                with zipfile.ZipFile(file) as archive:
-                    meta = json.loads(archive.read("metadata.json"))
-                    if meta["uuid"] != uuid or major not in [str(v).split(".")[0] for v in meta["shell-version"]]:
-                        raise RuntimeError(f"Incompatible extension archive: {uuid}")
-                run("gnome-extensions", "install", str(file))
-                marker = STATE / "neon-haze-2049/installed-extensions" / uuid
-                marker.parent.mkdir(parents=True, exist_ok=True)
-                marker.touch()
+                     (DATA / "gnome-shell/extensions", system))
+        if uuid in ubuntu and (system / ubuntu[uuid] / "metadata.json").is_file():
+            print("  Mantendo extensão do Ubuntu:", ubuntu[uuid])
+            continue
+        try:
+            if not exists:
+                info = extension_info(uuid, major)
+                with tempfile.TemporaryDirectory() as temp:
+                    file = Path(temp) / "extension.zip"
+                    with urllib.request.urlopen(EGO + info["download_url"], timeout=60) as response:
+                        with file.open("wb") as out:
+                            shutil.copyfileobj(response, out)
+                    with zipfile.ZipFile(file) as archive:
+                        meta = json.loads(archive.read("metadata.json"))
+                        if meta["uuid"] != uuid or major not in [str(v).split(".")[0] for v in meta["shell-version"]]:
+                            raise RuntimeError(f"Incompatible extension archive: {uuid}")
+                    run("gnome-extensions", "install", str(file))
+                    marker = STATE / "neon-haze-2049/installed-extensions" / uuid
+                    marker.parent.mkdir(parents=True, exist_ok=True)
+                    marker.touch()
+        except (urllib.error.URLError, TimeoutError, RuntimeError, ValueError, zipfile.BadZipFile,
+                subprocess.CalledProcessError, FileNotFoundError, KeyError) as error:
+            print(f"  Extensão ignorada ({uuid}): {error}")
+            continue
         enabled.append(uuid)
     snapshot_dconf("/org/gnome/shell/")
     for file in sorted((CONFIG / "extensions").glob("*.ini")):
@@ -402,12 +476,27 @@ def apply_appearance(wallpaper, theme):
     c = read_json(theme.config / "appearance.json")
     snapshot_dconf("/org/gnome/desktop/interface/")
     snapshot_dconf("/org/gnome/Ptyxis/")
-    settings("org.gnome.desktop.interface", c["org.gnome.desktop.interface"])
+    interface = c["org.gnome.desktop.interface"]
+    if not has_accent():
+        interface.pop("accent-color", None)
+    if not any((root / "adw-gtk3-dark/gtk-3.0/gtk.css").is_file()
+               for root in (DATA / "themes", HOME / ".themes", Path("/usr/share/themes"))):
+        interface["gtk-theme"] = "'Adwaita-dark'"
+    settings("org.gnome.desktop.interface", interface)
     apply_wallpaper(wallpaper)
-    settings("org.gnome.Ptyxis", c["org.gnome.Ptyxis"])
+    schemas = run("gsettings", "list-schemas", capture=True).stdout.splitlines()
+    if "org.gnome.Ptyxis" not in schemas:
+        print("  Ptyxis indisponível. Paleta salva para uso futuro.")
+        return
+    keys = run("gsettings", "list-keys", "org.gnome.Ptyxis", capture=True).stdout.splitlines()
+    settings("org.gnome.Ptyxis", {k: v for k, v in c["org.gnome.Ptyxis"].items() if k in keys})
+    if "default-profile-uuid" not in keys:
+        return
     uuid = run("gsettings", "get", "org.gnome.Ptyxis", "default-profile-uuid", capture=True).stdout.strip().strip("'")
     if uuid:
-        settings(f"org.gnome.Ptyxis.Profile:/org/gnome/Ptyxis/Profiles/{uuid}/", c["ptyxis-profile"])
+        schema = f"org.gnome.Ptyxis.Profile:/org/gnome/Ptyxis/Profiles/{uuid}/"
+        keys = run("gsettings", "list-keys", schema, capture=True, check=False).stdout.splitlines()
+        settings(schema, {k: v for k, v in c["ptyxis-profile"].items() if k in keys})
 
 
 def patch_jsonc(text, updates, *, remove_matching=False):
@@ -486,7 +575,7 @@ def configure_vscode(theme):
 
 
 def firefox_profiles():
-    roots = [CONF/"mozilla/firefox", HOME/".mozilla/firefox",
+    roots = [CONF/"mozilla/firefox", HOME/".mozilla/firefox", HOME/"snap/firefox/common/.mozilla/firefox",
              HOME/".var/app/org.mozilla.firefox/config/mozilla/firefox",
              HOME/".var/app/org.mozilla.firefox/.mozilla/firefox"]
     for root in dict.fromkeys(roots):
@@ -825,11 +914,17 @@ def main():
         print(colored("  ▸ ", theme.accent) + title, flush=True)
         return action(*params)
 
+    if not partial or args.icons_only:
+        print("  Pacotes ·", detect_manager() or "distribuição não reconhecida")
     if args.dry_run:
         print("No changes made. GDM:", "opt-in" if args.gdm and not args.browsers_only else "skipped")
         return
     if os.geteuid() == 0:
         raise SystemExit("Run as your normal GNOME user, not root.")
+    if not partial:
+        check_desktop()
+    if (not partial or args.icons_only) and not hasattr(tarfile, "data_filter"):
+        raise SystemExit("Atualize o Python 3 para extrair os ícones com segurança.")
     BACKUP.mkdir(parents=True)
     if args.wallpaper_only:
         step("Aplicando fundo", apply_wallpaper, install_wallpaper(theme, choice))
@@ -839,8 +934,6 @@ def main():
     elif args.browsers_only:
         step("Configurando navegadores", configure_browsers, theme)
     else:
-        if not Path("/etc/fedora-release").exists():
-            raise SystemExit("This installer is designed for Fedora Workstation.")
         step("Verificando pacotes", install_packages)
         step("Instalando ícones, cursor e fontes", install_assets, theme)
         wallpaper = install_wallpaper(theme, choice)

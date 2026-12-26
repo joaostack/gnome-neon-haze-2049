@@ -30,6 +30,8 @@ class RewaitaTests(unittest.TestCase):
             conf = home / ".config"
 
             def run(*args, **kwargs):
+                if args[:2] == ("gsettings", "list-keys"):
+                    return subprocess.CompletedProcess(args, 0, stdout="accent-color\ncolor-scheme")
                 if args[:2] == ("gsettings", "set"):
                     active[args[3]] = args[4]
                 if args[:2] == ("flatpak", "run"):
@@ -55,3 +57,19 @@ class RewaitaTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, f"gtk-{version}.0.*#ba98ff.*#ffaa66"):
                     installer.validate_rewaita(installer.Theme("violet"))
                 path.write_text(f"@define-color {name} #ba98ff;")
+
+    def test_preset_on_older_gnome(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            theme = installer.Theme("violet")
+            with patch.multiple(installer, HOME=home, CONF=home / "config", DATA=home / "data",
+                                BACKUP=home / "backup"), patch.object(installer, "has_accent", return_value=False), \
+                    patch.object(installer, "validate_rewaita"), patch.object(installer, "snapshot_dconf"), \
+                    patch.object(installer, "settings") as settings, patch.object(installer, "run") as run:
+                run.return_value = subprocess.CompletedProcess([], 0, "")
+                installer.install_rewaita(theme)
+                settings.assert_called_once_with("org.gnome.desktop.interface", {"color-scheme": "'prefer-dark'"})
+                command = next(c.args for c in run.call_args_list if c.args[:2] == ("flatpak", "run"))
+                self.assertIn("--env=XDG_CURRENT_DESKTOP=Generic", command)
+                prefs = installer.read_json(home / ".var/app" / installer.APP / "data/prefs.json")
+                self.assertEqual(prefs["accent"], "'purple'")

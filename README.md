@@ -4,7 +4,7 @@
 
 # NEON HAZE 2049
 
-**A futuristic GNOME customization** · Fedora Workstation · Noir / cyberpunk
+**A futuristic GNOME customization** · Fedora / Ubuntu / Debian / Arch · Noir / cyberpunk
 
 ![Neon Haze 2049 wallpaper](assets/wallpaper.png)
 
@@ -30,8 +30,8 @@ Use `NO_COLOR=1 bash install.sh` to disable colors.
 | 7 | Abyss Tide | Teal | `abyss` |
 
 All seven use a 48 px dock, a matching cursor and Papirus-Dark application icons.
-The installer reuses Papirus-Dark or installs Fedora's `papirus-icon-theme`
-via sudo and DNF, including in `--icons-only` mode. Local themes named
+The installer reuses Papirus-Dark or installs `papirus-icon-theme`
+via sudo and your distribution's package manager, including in `--icons-only` mode. Local themes named
 `Papirus-Dark-NeonHaze-<Color>` inherit from Papirus-Dark and override folder
 icons without editing the shared package. Cleanup keeps the package and
 archives only marked Neon Haze variants and legacy managed Hatter copies.
@@ -102,9 +102,30 @@ bash install.sh --theme matrix --wallpaper signal --wallpaper-only
 
 ## Install
 
-Target: Fedora Workstation 45 / GNOME Shell 51, tested configuration snapshot. The
-installer resolves compatible extensions from the official GNOME Extensions
-service for the current Shell version. Other Fedora versions may need adjustments.
+The installer reads `ID` and `ID_LIKE` from the system's os-release file.
+Derivatives need the same package names and repositories as their parent.
+Use a regular GNOME Shell session (42 or newer), Git, sudo, and updated
+Python 3.10+ with tarfile data filters. The full installer expects a writable
+system package database. Immutable desktops and other desktop environments
+are outside its scope.
+
+| Family | Manager | Desktop integration |
+| --- | --- | --- |
+| Fedora Workstation | DNF | adw-gtk3, Ptyxis and Places Menu |
+| Ubuntu / Debian | APT | dconf-cli, GNOME Shell extensions, Ptyxis when available |
+| Arch Linux | pacman | adw-gtk-theme, Ptyxis and GNOME Shell extensions |
+
+Keep package indexes current before installing. On Ubuntu, enable Universe
+for Flatpak and Papirus. On Arch, use a fully updated system. The script
+runs `pacman -S --needed` without syncing package databases or upgrading the OS.
+Use `--dry-run` to see the detected manager without installing anything.
+
+On Ubuntu sessions, the installer reuses Ubuntu's dock, indicators and tiling
+extension when present. It also looks for Firefox Snap profiles. Unavailable
+extension downloads produce warnings and installation continues. On desktops
+without a native accent setting, Rewaita uses the preset color for GTK.
+The GTK 3 fallback is Adwaita-dark. If Ptyxis is absent, the palette is saved
+without changing the default terminal.
 
 Run from a logged-in GNOME session, as your normal user (not root):
 
@@ -115,7 +136,7 @@ bash install.sh --dry-run
 bash install.sh
 ```
 
-Missing Fedora packages trigger a normal sudo/DNF installation prompt.
+Missing packages are installed with sudo using the detected manager.
 GNOME extensions and Rewaita are fetched from their official services; existing
 extensions are reused, not forcibly upgraded. VS Code is configured if installed.
 Some extensions and GTK applications require logout/login or restart.
@@ -220,7 +241,7 @@ bash install.sh --dry-run --gdm
 
 Tests check manifests, assets, archive extraction, corner preferences, portable
 extension configuration, JSONC preservation, and dry-run behavior. A full
-fresh-install visual check remains to be done on another Fedora VM.
+fresh-install visual check on each desktop remains pending.
 
 ## Credits & licensing
 

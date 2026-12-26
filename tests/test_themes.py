@@ -105,6 +105,8 @@ class ThemeTests(unittest.TestCase):
 
     def test_papirus_dependency(self):
         with patch.object(installer, "papirus_available", side_effect=[False, True, True]), \
+                patch.object(installer, "detect_manager", return_value="dnf"), \
+                patch.object(installer, "package_installed", return_value=False), \
                 patch.object(installer.shutil, "which", return_value="/usr/bin/dnf"), \
                 patch.object(installer, "run") as run:
             installer.ensure_papirus()
