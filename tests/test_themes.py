@@ -1,4 +1,6 @@
+import configparser
 import json
+import re
 import subprocess
 import tempfile
 import unittest
@@ -83,6 +85,40 @@ class ThemeTests(unittest.TestCase):
             self.assertIn(t.accent, (t.assets / "browsers/firefox/neon-haze.css").read_text())
             self.assertEqual(read(t.assets / "browsers/chromium/manifest.json")["name"], t.label)
             self.assertIn("accent-color=" + prefs["accent"], (t.config / "gdm/90-neon-haze").read_text())
+
+    def test_blur_on_all_presets(self):
+        for key in installer.THEMES:
+            with self.subTest(theme=key):
+                t = installer.Theme(key)
+                config = t.config / "extensions"
+                blur = configparser.ConfigParser(interpolation=None)
+                blur.read(config / "blur-my-shell.ini")
+                for section in ("panel", "dash-to-dock", "overview", "applications"):
+                    self.assertTrue(blur.getboolean(section, "blur"))
+                for section in ("panel", "dash-to-dock"):
+                    self.assertTrue(blur.getboolean(section, "override-background"))
+                    self.assertTrue(blur.getboolean(section, "static-blur"))
+                self.assertFalse(blur.getboolean("panel", "override-background-dynamically"))
+                app = blur["applications"]
+                self.assertFalse(app.getboolean("enable-all"))
+                self.assertFalse(app.getboolean("dynamic-opacity"))
+                self.assertEqual(app["whitelist"], "['org.gnome.Ptyxis']")
+                self.assertNotIn("org.gnome.Ptyxis", app["blacklist"])
+                self.assertTrue(0 < app.getint("opacity") < 255)
+                pipelines = blur["/"]["pipelines"]
+                for effect in ("effect_neon_haze_panel_tint", "effect_dock_color"):
+                    match = re.search(r"'id': <'" + effect +
+                                      r"'>, 'params': <\{'color': <\(([^)]+)\)>", pipelines)
+                    self.assertIsNotNone(match)
+                    rgba = [float(v) for v in match.group(1).split(",")]
+                    self.assertEqual(len(rgba), 4)
+                    self.assertTrue(0 < rgba[3] < 1)
+                dock = configparser.ConfigParser()
+                dock.read(config / "dash-to-dock.ini")
+                self.assertEqual(dock.getint("/", "dash-max-icon-size"), 48)
+                self.assertTrue(0 < dock.getfloat("/", "background-opacity") < 1)
+                profile = installer.read_json(t.config / "appearance.json")["ptyxis-profile"]
+                self.assertTrue(0 < float(profile["opacity"]) < 1)
 
     def test_vscode_switch(self):
         def check_archive(command, flag, path):

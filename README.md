@@ -30,6 +30,9 @@ Use `NO_COLOR=1 bash install.sh` to disable colors.
 | 7 | Abyss Tide | Teal | `abyss` |
 
 All seven use a 48 px dock, a matching cursor and Papirus-Dark application icons.
+They also share translucent, blurred Shell panels and dock, with a tinted
+backdrop matching each preset, and 90% Ptyxis background opacity. Application
+blur is limited to Ptyxis, not all windows.
 The installer reuses Papirus-Dark or installs `papirus-icon-theme`
 via sudo and your distribution's package manager, including in `--icons-only` mode. Local themes named
 `Papirus-Dark-NeonHaze-<Color>` inherit from Papirus-Dark and override folder
@@ -90,11 +93,11 @@ bash install.sh --theme matrix --wallpaper signal --wallpaper-only
 | Component | Configuration |
 |---|---|
 | GNOME | Space Grotesk Medium, orange accent, dark UI, Papirus-Dark with orange folders, amber Adwaita-derived cursor |
-| Shell | Dash to Dock (48 px), Blur My Shell custom noir panel, Astra Monitor (CPU/GPU/RAM in amber/cyan/pink) |
+| Shell | Dash to Dock (48 px), Blur My Shell frosted panel and dock, Astra Monitor (CPU/GPU/RAM in amber/cyan/pink) |
 | Extensions | Inventory of 13 enabled extensions and their portable dconf settings |
 | GTK 3 / 4, libadwaita | Rewaita dark preset, rounded corners, amber accents |
 | Flatpak | Read-only access to six theme CSS files; Rewaita alone can write them; Qt Adwaita-Dark for FMIT if installed |
-| Ptyxis | Neon Haze Noir palette, JetBrainsMono Nerd Font (non-Mono variant), opacity 94%, block cursor |
+| Ptyxis | Neon Haze Noir palette, JetBrainsMono Nerd Font (non-Mono variant), background opacity 90%, Ptyxis-only window blur, block cursor |
 | VS Code | Declarative VSIX: Neon Haze Noir + JetBrains Nerd Font |
 | Firefox | Local userChrome palette, preserves existing imports and user.js |
 | Chrome / Chromium | Permission-free declarative Manifest V3 theme |

@@ -17,7 +17,7 @@
   },
   "ptyxis-profile": {
     "palette": "'NeonHaze-Noir'",
-    "opacity": "0.93999999999999995",
+    "opacity": "0.90",
     "cell-height-scale": "1.1200000000000001",
     "cell-width-scale": "1.0",
     "bold-is-bright": "true"
