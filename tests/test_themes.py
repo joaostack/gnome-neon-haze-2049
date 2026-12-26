@@ -92,3 +92,35 @@ class ThemeTests(unittest.TestCase):
                 data = (icons / "Matrix-Black-Cursor/cursors" / name).read_bytes()
                 self.assertEqual(data[:4], b"Xcur")
                 self.assertIn(bytes.fromhex("90fa50ff"), data)
+
+    def test_wallpaper_menu(self):
+        theme = installer.Theme("matrix")
+        with patch("builtins.input", side_effect=["", "7", "3"]), patch("builtins.print"):
+            self.assertEqual(installer.choose_wallpaper(theme, None, True), "default")
+            self.assertEqual(installer.choose_wallpaper(theme, None, True), "signal")
+        with self.assertRaises(ValueError):
+            installer.choose_wallpaper(theme, "eclipse", False)
+
+    def test_wallpaper_only(self):
+        with tempfile.TemporaryDirectory() as temp, \
+                patch.object(installer, "DATA", Path(temp)), \
+                patch.object(installer, "snapshot_dconf"), \
+                patch.object(installer.os, "geteuid", return_value=1000), \
+                patch.object(installer, "run") as run, patch("builtins.print"):
+            for key in ("classic", "matrix"):
+                theme = installer.Theme(key)
+                for name in theme.wallpapers:
+                    argv = ["install.py", "--theme", key, "--wallpaper-only", "--wallpaper", name]
+                    with patch.object(installer, "BACKUP", Path(temp) / key / name), \
+                            patch.object(installer.sys, "argv", argv):
+                        installer.main()
+                    self.assertEqual(run.call_count, 2)
+                    for setting in ("picture-uri", "picture-uri-dark"):
+                        run.assert_any_call("gsettings", "set", "org.gnome.desktop.background",
+                                            setting, run.call_args.args[-1])
+                    run.reset_mock()
+            images = list((Path(temp) / "neon-haze-2049").glob("*.png"))
+            self.assertEqual(len(images), 6)
+            for image in images:
+                with image.open("rb") as stream:
+                    self.assertEqual(stream.read(8), b"\x89PNG\r\n\x1a\n")

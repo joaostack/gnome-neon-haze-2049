@@ -40,6 +40,8 @@ class Theme:
         self.label = "Matrix Black" if self.matrix else "Neon Haze Noir"
         self.slug = "matrix-black" if self.matrix else "neon-haze-noir"
         self.palette = "Matrix-Black" if self.matrix else "NeonHaze-Noir"
+        self.wallpapers = (("default", "relay", "signal") if self.matrix
+                           else ("default", "monsoon", "eclipse"))
         self.accent = "#50fa90" if self.matrix else "#ffb86c"
 
 
@@ -59,6 +61,38 @@ def choose_theme(requested):
         if choice in ("", "1", "2"):
             return "matrix" if choice == "2" else "classic"
         print("Opção inválida. Digite 1 ou 2.")
+
+
+def choose_wallpaper(theme, requested, interactive):
+    if requested:
+        if requested not in theme.wallpapers:
+            raise ValueError(f"{theme.label}: choose from {', '.join(theme.wallpapers)}")
+        return requested
+    if not interactive:
+        return "default"
+    print(f"\n  {theme.label} / Wallpaper")
+    for number, name in enumerate(theme.wallpapers, 1):
+        print(f"  {number}  {name.title() if number > 1 else 'Original (padrão)'}")
+    while True:
+        try:
+            choice = input("Wallpaper [1]: ").strip() or "1"
+        except (EOFError, KeyboardInterrupt):
+            raise SystemExit("\nInstalação cancelada.") from None
+        if choice in ("1", "2", "3"):
+            return theme.wallpapers[int(choice) - 1]
+        print("Opção inválida. Digite 1, 2 ou 3.")
+
+
+def install_wallpaper(theme, choice):
+    if choice == "default":
+        source = theme.assets / "wallpaper.png"
+        name = "matrix.png" if theme.matrix else "wallpaper.png"
+    else:
+        source = theme.assets / "wallpapers" / f"{choice}.png"
+        name = f"{theme.slug}-{choice}.png"
+    target = DATA / "neon-haze-2049" / name
+    put(source, target)
+    return target
 
 
 def run(*args, check=True, capture=False, input=None):
@@ -161,11 +195,8 @@ def install_assets(theme):
         for font in folder.iterdir():
             put(font, DATA / "fonts" / ("NeonHaze-2049-" + folder.name) / font.name)
     run("fc-cache", "-f")
-    wallpaper = DATA / "neon-haze-2049" / ("matrix.png" if theme.matrix else "wallpaper.png")
-    put(theme.assets / "wallpaper.png", wallpaper)
     put(theme.assets / f"ptyxis/{theme.palette}.palette",
         DATA / f"org.gnome.Ptyxis/palettes/{theme.palette}.palette")
-    return wallpaper
 
 
 def install_rewaita(theme):
@@ -264,14 +295,18 @@ def install_extensions(theme):
     print("GNOME extensions installed/configured. Log out/in to load newly installed extensions.")
 
 
+def apply_wallpaper(wallpaper):
+    snapshot_dconf("/org/gnome/desktop/background/")
+    for key in ("picture-uri", "picture-uri-dark"):
+        run("gsettings", "set", "org.gnome.desktop.background", key, repr(wallpaper.as_uri()))
+
+
 def apply_appearance(wallpaper, theme):
     c = read_json(theme.config / "appearance.json")
     snapshot_dconf("/org/gnome/desktop/interface/")
-    snapshot_dconf("/org/gnome/desktop/background/")
     snapshot_dconf("/org/gnome/Ptyxis/")
     settings("org.gnome.desktop.interface", c["org.gnome.desktop.interface"])
-    for key in ("picture-uri", "picture-uri-dark"):
-        run("gsettings", "set", "org.gnome.desktop.background", key, repr(wallpaper.as_uri()))
+    apply_wallpaper(wallpaper)
     settings("org.gnome.Ptyxis", c["org.gnome.Ptyxis"])
     uuid = run("gsettings", "get", "org.gnome.Ptyxis", "default-profile-uuid", capture=True).stdout.strip().strip("'")
     if uuid:
@@ -381,7 +416,7 @@ def configure_browsers(theme):
     print("Firefox appearance staged. Chrome/Chromium: choose Load unpacked in chrome://extensions and select", dest)
 
 
-def configure_gdm(theme):
+def configure_gdm(theme, wallpaper):
     # For operating systems using the standard GDM dconf profile.
     profile = Path("/etc/dconf/profile/gdm")
     if not profile.exists():
@@ -398,7 +433,7 @@ def configure_gdm(theme):
         run("sudo", "cp", "-a", target, target + ".backup-" + STAMP)
     run("sudo", "install", "-D", "-m", "0644", str(ASSETS/"gdm-logo.png"),
         "/usr/local/share/neon-haze-2049/gdm-logo.png")
-    run("sudo", "install", "-D", "-m", "0644", str(theme.assets / "wallpaper.png"),
+    run("sudo", "install", "-D", "-m", "0644", str(wallpaper),
         "/usr/local/share/neon-haze-2049/wallpaper.png")
     run("sudo", "install", "-D", "-m", "0644", str(theme.config / "gdm/90-neon-haze"), target)
     run("sudo", "dconf", "update")
@@ -409,6 +444,8 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--dry-run", action="store_true", help="describe changes without writing")
     mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--wallpaper-only", action="store_true", help="only change the desktop wallpaper")
+    p.add_argument("--wallpaper", help="default, classic: monsoon/eclipse, matrix: relay/signal")
     mode.add_argument("--icons-only", action="store_true", help="install only icons and cursor")
     mode.add_argument("--browsers-only", action="store_true", help="only install browser themes")
     p.add_argument("--skip-browsers", action="store_true")
@@ -417,8 +454,19 @@ def main():
     args = p.parse_args()
     if args.icons_only and args.gdm:
         p.error("--icons-only cannot be combined with --gdm")
+    if args.wallpaper_only and args.gdm:
+        p.error("--wallpaper-only cannot be combined with --gdm")
+    if args.wallpaper and (args.icons_only or args.browsers_only):
+        p.error("--wallpaper requires desktop installation or --wallpaper-only")
     theme = Theme(choose_theme(args.theme))
-    plan = ("icons and cursor" if args.icons_only else
+    if not (args.icons_only or args.browsers_only):
+        try:
+            choice = choose_wallpaper(theme, args.wallpaper, not args.theme and sys.stdin.isatty())
+        except ValueError as error:
+            p.error(str(error))
+        print("Wallpaper:", choice)
+    plan = ("desktop wallpaper" if args.wallpaper_only else
+            "icons and cursor" if args.icons_only else
             "browser themes" if args.browsers_only else
             "Fedora packages, fonts, cursor/icons, wallpaper, Rewaita, Flatpak, GNOME extensions, Ptyxis, VS Code"
             + ("" if args.skip_browsers else " and browsers"))
@@ -429,6 +477,9 @@ def main():
     if os.geteuid() == 0:
         raise SystemExit("Run as your normal GNOME user, not root.")
     BACKUP.mkdir(parents=True)
+    if args.wallpaper_only:
+        apply_wallpaper(install_wallpaper(theme, choice))
+        return
     if args.icons_only:
         install_icons(theme)
         apply_icons(theme)
@@ -438,13 +489,14 @@ def main():
         if not Path("/etc/fedora-release").exists():
             raise SystemExit("This installer is designed for Fedora Workstation.")
         install_packages()
-        wallpaper = install_assets(theme)
+        install_assets(theme)
+        wallpaper = install_wallpaper(theme, choice)
         install_rewaita(theme)
         apply_appearance(wallpaper, theme)
         install_extensions(theme)
         configure_vscode(theme)
         if not args.skip_browsers: configure_browsers(theme)
-        if args.gdm: configure_gdm(theme)
+        if args.gdm: configure_gdm(theme, wallpaper)
     print("Completed. Backups:", BACKUP)
     print("Restart themed apps; log out/in for GNOME extensions.")
 

@@ -33,6 +33,25 @@ uses the Matrix wallpaper and green accent with the shared logo.
 
 ![Matrix Black wallpaper](themes/matrix/assets/wallpaper.png)
 
+## Wallpaper gallery
+
+After choosing the theme, press **Enter** for its original wallpaper or pick
+**2** or **3** below. With an explicit `--theme`, the original is selected
+unless you also specify `--wallpaper`. The optional GDM install uses the same image.
+
+| Neon Haze Noir | Matrix Black |
+| --- | --- |
+| 2 · Monsoon ![Rain over the city](assets/wallpapers/monsoon.png) | 2 · Relay ![Green portal](themes/matrix/assets/wallpapers/relay.png) |
+| 3 · Eclipse ![Amber skyline](assets/wallpapers/eclipse.png) | 3 · Signal ![Green wireframe ridges](themes/matrix/assets/wallpapers/signal.png) |
+
+To change just the desktop wallpaper, run `bash install.sh --wallpaper-only`
+or select it directly:
+
+```bash
+bash install.sh --theme classic --wallpaper monsoon --wallpaper-only
+bash install.sh --theme matrix --wallpaper signal --wallpaper-only
+```
+
 ## What's included in the classic theme
 
 | Component | Configuration |
