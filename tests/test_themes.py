@@ -36,15 +36,22 @@ class ThemeTests(unittest.TestCase):
             installer.os.environ["NO_COLOR"] = "1"
             self.assertEqual(installer.colored("A", "#ffb86c"), "A")
 
-    def test_tela_dark_variants(self):
-        colors = ["orange", "green", "blue", "pink", "purple", "red", "manjaro"]
+    def test_hatter_variants(self):
+        colors = ["orange", "green", "blue", "pink", "purple", "red", "teal"]
         for key, color in zip(installer.THEMES, colors, strict=True):
             t = installer.Theme(key)
             interface = installer.read_json(t.config / "appearance.json")["org.gnome.desktop.interface"]
-            self.assertEqual(interface["icon-theme"], repr(f"Tela-{color}-dark"))
+            self.assertEqual(interface["icon-theme"], repr(f"Hatter-{color.title()}"))
             self.assertEqual(interface["cursor-size"], "24")
             self.assertIn(t.accent, (t.assets / f"ptyxis/{t.palette}.palette").read_text().lower())
             self.assertIn(t.accent, (t.assets / "rewaita" / (t.label + ".css")).read_text().lower())
+
+    def test_partial_conflicts(self):
+        for flags in (["--browsers-only", "--gdm"], ["--browsers-only", "--skip-browsers"],
+                      ["--icons-only", "--skip-browsers"], ["--wallpaper-only", "--skip-browsers"]):
+            result = subprocess.run(["bash", str(ROOT / "install.sh"), "--dry-run", *flags],
+                                    input="", capture_output=True, text=True)
+            self.assertEqual(result.returncode, 2)
 
     def test_unattended(self):
         with patch.object(installer.sys.stdin, "isatty", return_value=False):
@@ -104,17 +111,23 @@ class ThemeTests(unittest.TestCase):
                 patch.object(installer, "settings") as settings, \
                 patch.object(installer.os, "geteuid", return_value=1000), \
                 patch.object(installer.sys, "argv", ["install.py", "--theme", "matrix", "--icons-only"]):
+            base = Path(temp) / "icons/Hatter"
+            (base / "scalable/apps").mkdir(parents=True)
+            (base / "index.theme").write_text("existing")
             installer.main()
             settings.assert_called_once_with("org.gnome.desktop.interface", {
-                "icon-theme": "'Tela-green-dark'",
+                "icon-theme": "'Hatter-Green'",
                 "cursor-theme": "'Matrix-Black-Cursor'",
                 "cursor-size": "24",
             })
             icons = Path(temp) / "icons"
             self.assertEqual({p.name for p in icons.iterdir()},
-                             {"Tela-green", "Tela-green-dark", "Matrix-Black-Cursor"})
-            for name in ("org.gnome.Ptyxis", "org.gnome.Nautilus", "firefox", "code"):
-                self.assertTrue((icons / f"Tela-green-dark/scalable/apps/{name}.svg").is_file())
+                             {"Hatter", "Hatter-Green", "Matrix-Black-Cursor"})
+            self.assertEqual((base / "index.theme").read_text(), "existing")
+            self.assertFalse((base / installer.ICON_MARKER).exists())
+            variant = icons / "Hatter-Green"
+            self.assertIn("Inherits=Hatter", (variant / "index.theme").read_text())
+            self.assertTrue((variant / "scalable/places/folder.svg").is_file())
             for name in ("default", "left_ptr", "text", "pointer", "wait", "nwse-resize"):
                 data = (icons / "Matrix-Black-Cursor/cursors" / name).read_bytes()
                 self.assertEqual(data[:4], b"Xcur")

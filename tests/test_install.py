@@ -61,9 +61,9 @@ class TestInstaller(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             with tarfile.open(ROOT/"assets/icons.tar.gz") as archive:
                 archive.extractall(temp,filter="data")
-            for name in ("candy-icons","Tela-orange","Tela-orange-dark","NeonHaze-2049-Cursor"):
+            for name in ("Hatter-Orange","NeonHaze-2049-Cursor"):
                 self.assertTrue((Path(temp)/name/"index.theme").exists())
-            self.assertTrue((Path(temp)/"candy-icons/LICENSE").exists())
+            self.assertTrue((Path(temp)/"Hatter-Orange/COPYING").exists())
             self.assertTrue((Path(temp)/"NeonHaze-2049-Cursor/COPYING").exists())
 
     def test_gdm_no_auth_changes(self):

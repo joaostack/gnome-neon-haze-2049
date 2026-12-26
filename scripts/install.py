@@ -78,7 +78,7 @@ def choose_theme(requested, allow_cleanup=True):
     width = shutil.get_terminal_size().columns
     rule = colored("─" * min(54, max(12, width - 6)), "#566680")
     print("\n  " + colored("◢ NEON HAZE", "#ffb86c", True) + colored("  2049", "#77dde0", True))
-    print("  GNOME   /   Tela Dark\n  " + rule)
+    print("  GNOME   /   Hatter\n  " + rule)
     options = {}
     for i, name in enumerate(THEMES, 1):
         theme = Theme(name)
@@ -201,31 +201,72 @@ def install_packages():
         run("sudo", "dnf", "install", "-y", *missing)
 
 
+HATTER_REV = "88440688f22f2475746b4116d85218c4df84d836"
+ICON_MARKER = ".neon-haze-managed"
+
+
+def ensure_hatter(icons):
+    for root in (icons, HOME / ".icons", Path("/usr/local/share/icons"), Path("/usr/share/icons")):
+        base = root / "Hatter"
+        if (base / "index.theme").is_file() and (base / "scalable/apps").is_dir():
+            return
+        if base == icons / "Hatter" and (base.exists() or base.is_symlink()):
+            raise SystemExit(f"Instalação incompleta do Hatter preservada em {base}")
+    if not shutil.which("git"):
+        raise SystemExit("Instale o Git para baixar a base Hatter.")
+    print("  ▸ Baixando a base Hatter do GitHub", flush=True)
+    with tempfile.TemporaryDirectory(dir=icons) as temp:
+        git = ("git", "-C", temp)
+        try:
+            run(*git, "init", "-q")
+            run(*git, "fetch", "--depth=1", "https://github.com/Mibea/Hatter.git", HATTER_REV)
+            run(*git, "checkout", HATTER_REV, "--", "Hatter", "AUTHORS", "COPYING")
+        except subprocess.CalledProcessError as error:
+            raise SystemExit("Falha ao baixar Hatter. Verifique a conexão e tente novamente.") from error
+        source = Path(temp) / "Hatter"
+        if not (source / "index.theme").is_file() or not (source / "scalable/apps").is_dir():
+            raise SystemExit("Base Hatter incompleta.")
+        for name in ("AUTHORS", "COPYING"):
+            shutil.copy2(Path(temp) / name, source / name)
+        install_icon_dir(source, icons)
+
+
+def install_icon_dir(source, icons):
+    dest = icons / source.name
+    if source.name.startswith("Hatter"):
+        (source / ICON_MARKER).touch()
+    if shutil.which("gtk-update-icon-cache"):
+        run("gtk-update-icon-cache", "-f", "-t", str(source), capture=True)
+    if dest.exists() or dest.is_symlink():
+        old = BACKUP / "replaced-icons" / source.name
+        old.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(dest), str(old))
+    source.rename(dest)
+
+
 def install_icons(theme):
     icons = DATA / "icons"
     icons.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory() as temp:
+    interface = read_json(theme.config / "appearance.json")["org.gnome.desktop.interface"]
+    variant = ast.literal_eval(interface["icon-theme"])
+    cursor = ast.literal_eval(interface["cursor-theme"])
+    with tempfile.TemporaryDirectory(dir=icons) as temp:
         bundle = "icons.tar.gz" if theme.name == "classic" else "icons.tar.xz"
         with tarfile.open(theme.assets / bundle) as archive:
-            # The legacy bundle includes Candy. Only the Tela pair and cursor belong here.
-            interface = read_json(theme.config / "appearance.json")["org.gnome.desktop.interface"]
-            dark = ast.literal_eval(interface["icon-theme"])
-            required = {dark, dark.removesuffix("-dark"), ast.literal_eval(interface["cursor-theme"])}
-            members = (m for m in archive if m.name.partition("/")[0] in required)
-            archive.extractall(temp, members=members, filter="data")
-        if not all((Path(temp) / name / "index.theme").is_file() for name in required):
+            archive.extractall(temp, filter="data")
+        source = Path(temp) / variant
+        if not all(path.is_file() for path in (
+            source / "index.theme", source / "scalable/places/folder.svg",
+            Path(temp) / cursor / "index.theme", Path(temp) / cursor / "cursors/left_ptr",
+        )):
             raise RuntimeError(f"Incomplete icon bundle: {theme.label}")
-        for source in Path(temp).iterdir():
-            dest = icons / source.name
-            if dest.exists() or dest.is_symlink():
-                backup(dest)
-                # Keep the old copy rather than merging stale files or unlinking user data.
-                old = BACKUP / "replaced-icons" / source.name
-                old.parent.mkdir(parents=True, exist_ok=True)
-                shutil.move(str(dest), str(old))
-            shutil.move(str(source), str(dest))
-            if shutil.which("gtk-update-icon-cache"):
-                run("gtk-update-icon-cache", "-f", "-t", str(dest), check=False, capture=True)
+        dest = icons / variant
+        if (dest.exists() or dest.is_symlink()) and not (dest / "index.theme").is_file():
+            raise SystemExit(f"Variante incompleta preservada em {dest}")
+        ensure_hatter(icons)
+        if not dest.exists():
+            install_icon_dir(source, icons)
+        install_icon_dir(Path(temp) / cursor, icons)
 
 
 def apply_icons(theme):
@@ -506,7 +547,9 @@ def configure_gdm(theme, wallpaper):
         return
     target = "/etc/dconf/db/gdm.d/90-neon-haze"
     if Path(target).exists():
-        run("sudo", "cp", "-a", target, target + ".backup-" + STAMP)
+        dest = "/var/backups/neon-haze-2049/" + STAMP
+        run("sudo", "mkdir", "-p", dest)
+        run("sudo", "cp", "-a", target, dest + "/")
     run("sudo", "install", "-D", "-m", "0644", str(ASSETS/"gdm-logo.png"),
         "/usr/local/share/neon-haze-2049/gdm-logo.png")
     run("sudo", "install", "-D", "-m", "0644", str(wallpaper),
@@ -643,17 +686,20 @@ def clean_assets():
         archive_theme_file(DATA / "fonts" / name)
     folder = DATA / "neon-haze-2049"
     archive_theme_file(folder / "chromium/manifest.json")
-    archive_theme_file(DATA / "icons/candy-icons")
+    icons = DATA / "icons"
     archive_theme_file(DATA / "org.gnome.Ptyxis/palettes/NeonHaze-2049.palette")
     for theme in map(Theme, THEMES):
         interface = read_json(theme.config / "appearance.json")["org.gnome.desktop.interface"]
-        dark = ast.literal_eval(interface["icon-theme"])
-        for name in (dark, dark.removesuffix("-dark"), ast.literal_eval(interface["cursor-theme"])):
-            archive_theme_file(DATA / "icons" / name)
+        variant = icons / ast.literal_eval(interface["icon-theme"])
+        if (variant / ICON_MARKER).is_file():
+            archive_theme_file(variant)
+        archive_theme_file(icons / ast.literal_eval(interface["cursor-theme"]))
         archive_theme_file(DATA / f"org.gnome.Ptyxis/palettes/{theme.palette}.palette")
         archive_theme_file(folder / theme.default_file)
         for choice in theme.wallpapers[1:]:
             archive_theme_file(folder / f"{theme.slug}-{choice}.png")
+    if (icons / "Hatter" / ICON_MARKER).is_file() and not any(icons.glob("Hatter-*")):
+        archive_theme_file(icons / "Hatter")
     for profile in firefox_profiles():
         chrome = profile / "chrome"
         edit_theme_file(chrome / "userChrome.css",
@@ -745,6 +791,10 @@ def main():
     p.add_argument("--gdm", action="store_true", help="opt in to supported GDM appearance settings")
     p.add_argument("--theme", choices=tuple(THEMES), help="select a theme without the menu")
     args = p.parse_args()
+    if args.browsers_only and (args.gdm or args.skip_browsers):
+        p.error("--browsers-only cannot be combined with --gdm or --skip-browsers")
+    if (args.icons_only or args.wallpaper_only) and args.skip_browsers:
+        p.error("--skip-browsers only applies to a full installation")
     if args.icons_only and args.gdm:
         p.error("--icons-only cannot be combined with --gdm")
     if args.wallpaper_only and args.gdm:
@@ -767,7 +817,7 @@ def main():
             p.error(str(error))
         print("  Fundo ·", "Original" if choice == "default" else choice.title())
     plan = ("Só papel de parede" if args.wallpaper_only else
-            "Ícones Tela Dark e cursor" if args.icons_only else
+            "Ícones Hatter e cursor" if args.icons_only else
             "Navegadores" if args.browsers_only else "Instalação completa")
     print(colored(f"  ◆ {theme.label}  /  {plan}", theme.accent, True))
     if not partial:
@@ -786,7 +836,7 @@ def main():
     if args.wallpaper_only:
         step("Aplicando fundo", apply_wallpaper, install_wallpaper(theme, choice))
     elif args.icons_only:
-        step("Instalando Tela Dark e cursor", install_icons, theme)
+        step("Instalando Hatter e cursor", install_icons, theme)
         apply_icons(theme)
     elif args.browsers_only:
         step("Configurando navegadores", configure_browsers, theme)

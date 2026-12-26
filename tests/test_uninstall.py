@@ -63,8 +63,15 @@ class CleanupTests(unittest.TestCase):
                 gtk.mkdir(parents=True)
                 (gtk / "gtk.css").write_text('@import url("rewaita.css");\n.mine {}')
                 (gtk / "rewaita.css").write_text("#0b0e0c #50fa90")
+                icons = data / "icons"
+                for name in ("Hatter", "Hatter-Purple", "Hatter-Green", "candy-icons"):
+                    (icons / name).mkdir(parents=True)
+                (icons / "Hatter-Purple" / app.ICON_MARKER).touch()
                 app.clean_gtk()
                 app.clean_assets()
+                self.assertFalse((icons / "Hatter-Purple").exists())
+                for name in ("Hatter", "Hatter-Green", "candy-icons"):
+                    self.assertTrue((icons / name).exists())
                 self.assertFalse((extensions / managed).exists())
                 self.assertTrue((extensions / old).exists())
                 self.assertTrue((folder / "personal.png").exists())
