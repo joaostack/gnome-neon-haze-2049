@@ -1,0 +1,80 @@
+[
+  {
+    "uuid": "compiz-alike-magic-lamp-effect@hermes83.github.com",
+    "version": 25,
+    "name": "Compiz alike magic lamp effect",
+    "system": false
+  },
+  {
+    "uuid": "compiz-windows-effect@hermes83.github.com",
+    "version": 33,
+    "name": "Compiz windows effect",
+    "system": false
+  },
+  {
+    "uuid": "blur-my-shell@aunetx",
+    "version": 81,
+    "name": "Blur my Shell",
+    "system": false
+  },
+  {
+    "uuid": "dash-to-dock@micxgx.gmail.com",
+    "version": 111,
+    "name": "Dash to Dock",
+    "system": false
+  },
+  {
+    "uuid": "gnome-ui-tune@itstime.tech",
+    "version": 28,
+    "name": "Gnome 4x, 5x UI Improvements",
+    "system": false
+  },
+  {
+    "uuid": "appindicatorsupport@rgcjonas.gmail.com",
+    "version": 66,
+    "name": "AppIndicator and KStatusNotifierItem Support",
+    "system": false
+  },
+  {
+    "uuid": "arcmenu@arcmenu.com",
+    "version": 74,
+    "name": "ArcMenu",
+    "system": false
+  },
+  {
+    "uuid": "caffeine@patapon.info",
+    "version": 61,
+    "name": "Caffeine",
+    "system": false
+  },
+  {
+    "uuid": "just-perfection-desktop@just-perfection",
+    "version": 38,
+    "name": "Just Perfection",
+    "system": false
+  },
+  {
+    "uuid": "places-menu@gnome-shell-extensions.gcampax.github.com",
+    "version": null,
+    "name": "Places Status Indicator",
+    "system": true
+  },
+  {
+    "uuid": "windowIsReady_Remover@nunofarruca@gmail.com",
+    "version": 30,
+    "name": "Window Is Ready - Notification Remover",
+    "system": false
+  },
+  {
+    "uuid": "monitor@astraext.github.io",
+    "version": 62,
+    "name": "Astra Monitor",
+    "system": false
+  },
+  {
+    "uuid": "tiling-assistant@leleat-on-github",
+    "version": 56,
+    "name": "Tiling Assistant",
+    "system": false
+  }
+]

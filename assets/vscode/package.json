@@ -1,0 +1,23 @@
+{
+  "name": "neon-haze-noir",
+  "displayName": "Neon Haze Noir",
+  "description": "Original noir cyberpunk color theme for VS Code.",
+  "version": "0.0.1",
+  "publisher": "jarvis",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Themes"
+  ],
+  "contributes": {
+    "themes": [
+      {
+        "label": "Neon Haze Noir",
+        "uiTheme": "vs-dark",
+        "path": "./themes/neon-haze-noir-color-theme.json"
+      }
+    ]
+  },
+  "license": "MIT"
+}

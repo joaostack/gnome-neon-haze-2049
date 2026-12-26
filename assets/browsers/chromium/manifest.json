@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "Neon Haze Noir",
+  "version": "1.0.0",
+  "description": "Amber, cyan and charcoal neo-noir browser theme.",
+  "theme": {
+    "colors": {
+      "frame": [16, 21, 29],
+      "frame_inactive": [19, 27, 38],
+      "toolbar": [23, 30, 41],
+      "tab_text": [255, 184, 108],
+      "tab_background_text": [230, 235, 240],
+      "bookmark_text": [230, 235, 240],
+      "ntp_background": [11, 16, 23],
+      "ntp_text": [230, 235, 240],
+      "ntp_link": [119, 221, 224],
+      "button_background": [32, 41, 54],
+      "omnibox_background": [11, 16, 23],
+      "omnibox_text": [230, 235, 240]
+    },
+    "properties": {
+      "ntp_background_alignment": "center",
+      "ntp_background_repeat": "no-repeat"
+    }
+  }
+}

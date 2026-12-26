@@ -1,0 +1,24 @@
+/* Neon Haze Noir - Firefox chrome only; no web content styling. */
+:root {
+  --toolbar-bgcolor: #171e29 !important;
+  --toolbar-color: #e6ebf0 !important;
+  --lwt-accent-color: #10151d !important;
+  --lwt-text-color: #e6ebf0 !important;
+  --toolbar-field-background-color: #0b1017 !important;
+  --toolbar-field-color: #e6ebf0 !important;
+  --toolbar-field-focus-background-color: #202936 !important;
+  --toolbar-field-focus-color: #e6ebf0 !important;
+  --toolbar-field-focus-border-color: #ffb86c !important;
+  --toolbarbutton-icon-fill: #e6ebf0 !important;
+  --toolbarbutton-hover-background: #344050 !important;
+  --toolbarbutton-active-background: #394553 !important;
+  --tab-selected-bgcolor: #202936 !important;
+  --tab-selected-textcolor: #ffb86c !important;
+  --panel-background: #1b2532 !important;
+  --panel-color: #e6ebf0 !important;
+  --panel-border-color: #344050 !important;
+}
+#navigator-toolbox { background-color: #10151d !important; color: #e6ebf0 !important; }
+.tab-background[selected] { background-color: #202936 !important; border-radius: 8px !important; }
+.tabbrowser-tab[selected] .tab-label { color: #ffb86c !important; }
+#urlbar-background { border-radius: 8px !important; }

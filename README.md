@@ -1,2 +1,131 @@
-# gnome-neon-haze-2049
-A futuristic gnome customization
+<div align="center">
+
+# NEON HAZE 2049
+
+**A futuristic GNOME customization** · Fedora Workstation · Noir / cyberpunk
+
+![Neon Haze 2049 wallpaper](assets/wallpaper.png)
+
+Original desktop concept by **Jarvis (OpenAI)** for **@joaostack**.
+
+</div>
+
+## What's included
+
+| Component | Configuration |
+|---|---|
+| GNOME | Space Grotesk Medium, orange accent, dark UI, Candy Icons + Tela Orange fallback, amber Adwaita-derived cursor |
+| Shell | Dash to Dock (48 px), Blur My Shell custom noir panel, Astra Monitor (CPU/GPU/RAM in amber/cyan/pink) |
+| Extensions | Inventory of 13 enabled extensions and their portable dconf settings |
+| GTK 3 / 4, libadwaita | Rewaita dark preset, rounded corners, amber accents |
+| Flatpak | Read-only access to six theme CSS files; Rewaita alone can write them; Qt Adwaita-Dark for FMIT if installed |
+| Ptyxis | Neon Haze Noir palette, JetBrainsMono Nerd Font (non-Mono variant), opacity 94%, block cursor |
+| VS Code | Declarative VSIX: Neon Haze Noir + JetBrains Nerd Font |
+| Firefox | Local userChrome palette, preserves existing imports and user.js |
+| Chrome / Chromium | Permission-free declarative Manifest V3 theme |
+| GDM (optional) | Greeter logo, dark/orange interface, background preference via standard dconf profile |
+
+## Install
+
+Target: Fedora Workstation 45 / GNOME Shell 51, tested configuration snapshot. The
+installer resolves compatible extensions from the official GNOME Extensions
+service for the current Shell version. Other Fedora versions may need adjustments.
+
+Run from a logged-in GNOME session, as your normal user (not root):
+
+```bash
+git clone https://github.com/joaostack/gnome-neon-haze-2049.git
+cd gnome-neon-haze-2049
+bash install.sh --dry-run
+bash install.sh
+```
+
+Missing Fedora packages trigger a normal sudo/DNF installation prompt.
+GNOME extensions and Rewaita are fetched from their official services; existing
+extensions are reused, not forcibly upgraded. VS Code is configured if installed.
+Some extensions and GTK applications require logout/login or restart.
+
+Extra options:
+
+```bash
+bash install.sh --skip-browsers
+bash install.sh --browsers-only
+bash install.sh --gdm
+```
+
+The last option adds the standard greeter dconf configuration and two public assets
+in /usr/local/share. It does not replace GNOME Shell resources, disable
+authentication, or restart GDM. GDM's rendering depends on the greeter version;
+the logo/background are settings, not a guarantee of full shell theming.
+See [GNOME admin guide](https://help.gnome.org/system-admin-guide/login-logo.html).
+Omit --gdm if you do not want any system-wide greeter changes.
+
+Firefox: restart after installation. The installer only changes CSS and the
+legacy userChrome enable preference in relative local profiles. Existing
+explicit false settings are respected. For Chrome/Chromium, visit
+`chrome://extensions`, enable Developer mode, click **Load unpacked**, and select
+`~/.local/share/neon-haze-2049/chromium`. Chrome is not auto-installed.
+No unsigned extension is forced into a browser or installed by modifying
+browser policy; see [Chrome theme documentation](https://developer.chrome.com/docs/extensions/develop/ui/themes).
+
+## Layout
+
+```text
+assets/
+  browsers/     Firefox CSS + Chromium manifest
+  fonts/        Space Grotesk and JetBrains Nerd Font, with licenses
+  ptyxis/       terminal palette
+  rewaita/      original preset and preferences
+  vscode/       declarative theme source + VSIX manifest
+  icons.tar.gz  licensed icon and cursor snapshots (no icon cache)
+  wallpaper.png
+  gdm-logo.png
+config/
+  appearance.json
+  extensions.json
+  extensions/  portable extension preferences (dconf keyfiles)
+  gdm/         opt-in greeter configuration
+scripts/
+  install.py
+tests/
+  test_install.py
+install.sh
+```
+
+## Backups, scope and tests
+
+Every install creates a timestamped backup under
+`~/.local/state/neon-haze-2049/backups/` for changed user files and dconf
+settings. Extension configuration is merged; unrelated enabled extensions are
+preserved. Vitals is disabled in favor of Astra. Machine-specific monitor
+connectors, mounted storage, browser identities, recent applications and
+credentials are intentionally not exported.
+
+To recover, copy the relevant files back from the backup; apply the saved dconf
+keyfiles to their corresponding dconf paths with `dconf load /path/ < file.ini`.
+Backups contain your local settings: never upload them to a public repository.
+For optional GDM changes, the previous keyfile is kept beside the new one
+(if present); remove only the new 90-neon-haze keyfile or restore its backup and
+run sudo dconf update.
+
+```bash
+python3 -m unittest discover -s tests -v
+bash -n install.sh
+bash install.sh --dry-run --gdm
+```
+
+Tests check manifests, assets, archive extraction, corner preferences, portable
+extension configuration, JSONC preservation, and dry-run behavior. A full
+fresh-install visual check remains to be done on another Fedora VM.
+
+## Credits & licensing
+
+- Original configuration, visuals, palette, theme and script: João / Jarvis (OpenAI). See LICENSE.
+- [Candy Icons](https://github.com/EliverLara/candy-icons) at 750fe2ca7909a721179ec34336042b15808d8ab9 (GPL; included LICENSE, terminal alias added).
+- [Tela Icon Theme](https://github.com/vinceliuice/Tela-icon-theme) at a1fffc5bfab716bd022dd228ee96fe3965cdb33d (GPL; included AUTHORS/COPYING; orange variant).
+- Amber cursor: recolored Adwaita cursor artwork by the [GNOME Project](https://www.gnome.org/), CC BY-SA 3.0; original shapes, modified colors, original notices included in archive. Modifications distributed under the same CC BY-SA license.
+- [Space Grotesk](https://github.com/floriankarsten/space-grotesk) and [JetBrains Nerd Font](https://github.com/ryanoasis/nerd-fonts) v3.5.1: OFL notices included beside fonts; non-Mono variant intentional.
+- [Rewaita](https://github.com/swordpuffin/rewaita) handles GTK theming. Extensions are installed directly from [GNOME Extensions](https://extensions.gnome.org/), under their respective upstream licenses, not republished here.
+
+Third-party assets retain their original licenses; the MIT license applies
+only to original code and configuration, not third-party artwork/fonts.

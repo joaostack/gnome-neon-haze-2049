@@ -1,0 +1,3 @@
+# Preserve upstream OFL/README byte-for-byte.
+assets/fonts/**/*.txt -whitespace
+assets/fonts/**/*.md -whitespace
