@@ -285,16 +285,29 @@ def install_rewaita(theme):
                      "~/.var/app/io.gitlab.librewolf-community/.librewolf",
                      "~/.config/mozilla/firefox", "~/.var/app/net.waterfox.waterfox/.waterfox",
                      "~/.librewolf", "~/.zen", "~/.var/app/app.zen_browser.zen")
+    # Rewaita reads the active GNOME accent and light/dark mode via the portal.
+    # Its prefs.json alone only selects the accent outside GNOME.
+    snapshot_dconf("/org/gnome/desktop/interface/")
+    interface = read_json(theme.config / "appearance.json")["org.gnome.desktop.interface"]
+    settings("org.gnome.desktop.interface", {k: interface[k] for k in ("accent-color", "color-scheme")})
     run("flatpak", "run", *("--nofilesystem=" + p for p in browser_paths),
         "--nofilesystem=~/.local/share/themes", APP, f"--theme={theme.slug}")
     # Some versions rewrite default preferences while starting the CLI.
     prefs.write_text(json.dumps(current, indent=2) + "\n", encoding="utf-8")
+    validate_rewaita(theme)
+
+
+def validate_rewaita(theme):
     for ver in ("3", "4"):
-        css = (CONF / f"gtk-{ver}.0/rewaita.css").read_text()
+        path = CONF / f"gtk-{ver}.0/rewaita.css"
+        css = path.read_text(encoding="utf-8")
         if re.search(r"\*\s*\{\s*border-radius:\s*0(?:px)?\s*;", css):
             raise RuntimeError("Rewaita produced sharp corners; stop and inspect preferences.")
-        if theme.accent not in css.lower():
-            raise RuntimeError("Rewaita did not generate the expected accent.")
+        # A color elsewhere in the palette (e.g. active-toggle) is not the accent.
+        values = re.findall(r"(?m)^\s*@define-color\s+accent[-_]bg[-_]color\s+([^;]+);", css)
+        actual = values[-1].strip().lower() if values else "missing"
+        if actual != theme.accent:
+            raise RuntimeError(f"{theme.label}: {path} expected accent {theme.accent}, got {actual}")
 
 
 def extension_info(uuid, major):
