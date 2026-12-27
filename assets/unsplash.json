@@ -136,5 +136,35 @@
     "source": "https://unsplash.com/photos/a-black-and-white-photo-of-a-mountain-range--6uN87kZrdE",
     "photo": "-6uN87kZrdE",
     "file": "themes/alpine/assets/wallpaper.jpg"
+  },
+  "walnut": {
+    "photographer": "Declan Sun",
+    "source": "https://unsplash.com/photos/modern-wooden-staircase-with-warm-ambient-lighting-J9NFc4iJmrA",
+    "photo": "J9NFc4iJmrA",
+    "file": "themes/walnut/assets/wallpaper.jpg"
+  },
+  "harbor": {
+    "photographer": "Michael Benz",
+    "source": "https://unsplash.com/photos/high-angle-photo-of-sea-with-waves-IgWNxx7paz4",
+    "photo": "IgWNxx7paz4",
+    "file": "themes/harbor/assets/wallpaper.jpg"
+  },
+  "oxford": {
+    "photographer": "Rui Silva sj",
+    "source": "https://unsplash.com/photos/black-and-white-book-page-scUdSwpa95Q",
+    "photo": "scUdSwpa95Q",
+    "file": "themes/oxford/assets/wallpaper.jpg"
+  },
+  "shoji": {
+    "photographer": "Diego Guzmán",
+    "source": "https://unsplash.com/photos/empty-dim-room-y6tOD26Z1_E",
+    "photo": "y6tOD26Z1_E",
+    "file": "themes/shoji/assets/wallpaper.jpg"
+  },
+  "span": {
+    "photographer": "Tom van Hoogstraten",
+    "source": "https://unsplash.com/photos/conjunction-bridge-under-white-sky-1JWmFju8vVg",
+    "photo": "1JWmFju8vVg",
+    "file": "themes/span/assets/wallpaper.jpg"
   }
 }

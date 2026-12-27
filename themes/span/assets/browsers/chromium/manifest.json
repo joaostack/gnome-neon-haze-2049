@@ -1,0 +1,74 @@
+{
+  "manifest_version": 3,
+  "name": "Span Silver",
+  "version": "1.0.0",
+  "description": "Span Silver for Chromium.",
+  "theme": {
+    "colors": {
+      "frame": [
+        27,
+        27,
+        36
+      ],
+      "frame_inactive": [
+        30,
+        30,
+        39
+      ],
+      "toolbar": [
+        32,
+        32,
+        42
+      ],
+      "tab_text": [
+        185,
+        181,
+        208
+      ],
+      "tab_background_text": [
+        250,
+        249,
+        251
+      ],
+      "bookmark_text": [
+        250,
+        249,
+        251
+      ],
+      "ntp_background": [
+        18,
+        18,
+        23
+      ],
+      "ntp_text": [
+        250,
+        249,
+        251
+      ],
+      "ntp_link": [
+        226,
+        223,
+        232
+      ],
+      "button_background": [
+        40,
+        40,
+        50
+      ],
+      "omnibox_background": [
+        18,
+        18,
+        23
+      ],
+      "omnibox_text": [
+        250,
+        249,
+        251
+      ]
+    },
+    "properties": {
+      "ntp_background_alignment": "center",
+      "ntp_background_repeat": "no-repeat"
+    }
+  }
+}

@@ -1,0 +1,24 @@
+/* Harbor Blue - Firefox chrome only; no web content styling. */
+:root {
+  --toolbar-bgcolor: #101f28 !important;
+  --toolbar-color: #f5fafb !important;
+  --lwt-accent-color: #0c1a23 !important;
+  --lwt-text-color: #f5fafb !important;
+  --toolbar-field-background-color: #081117 !important;
+  --toolbar-field-color: #f5fafb !important;
+  --toolbar-field-focus-background-color: #172731 !important;
+  --toolbar-field-focus-color: #f5fafb !important;
+  --toolbar-field-focus-border-color: #8db6cd !important;
+  --toolbarbutton-icon-fill: #f5fafb !important;
+  --toolbarbutton-hover-background: #253945 !important;
+  --toolbarbutton-active-background: #2c414d !important;
+  --tab-selected-bgcolor: #172731 !important;
+  --tab-selected-textcolor: #8db6cd !important;
+  --panel-background: #13222c !important;
+  --panel-color: #f5fafb !important;
+  --panel-border-color: #253945 !important;
+}
+#navigator-toolbox { background-color: #0c1a23 !important; color: #f5fafb !important; }
+.tab-background[selected] { background-color: #172731 !important; border-radius: 8px !important; }
+.tabbrowser-tab[selected] .tab-label { color: #8db6cd !important; }
+#urlbar-background { border-radius: 8px !important; }

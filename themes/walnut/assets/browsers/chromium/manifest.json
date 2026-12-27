@@ -1,0 +1,74 @@
+{
+  "manifest_version": 3,
+  "name": "Walnut Studio",
+  "version": "1.0.0",
+  "description": "Walnut Studio for Chromium.",
+  "theme": {
+    "colors": {
+      "frame": [
+        32,
+        25,
+        20
+      ],
+      "frame_inactive": [
+        35,
+        28,
+        22
+      ],
+      "toolbar": [
+        38,
+        30,
+        24
+      ],
+      "tab_text": [
+        214,
+        174,
+        130
+      ],
+      "tab_background_text": [
+        252,
+        249,
+        245
+      ],
+      "bookmark_text": [
+        252,
+        249,
+        245
+      ],
+      "ntp_background": [
+        21,
+        16,
+        13
+      ],
+      "ntp_text": [
+        252,
+        249,
+        245
+      ],
+      "ntp_link": [
+        238,
+        224,
+        200
+      ],
+      "button_background": [
+        47,
+        37,
+        29
+      ],
+      "omnibox_background": [
+        21,
+        16,
+        13
+      ],
+      "omnibox_text": [
+        252,
+        249,
+        245
+      ]
+    },
+    "properties": {
+      "ntp_background_alignment": "center",
+      "ntp_background_repeat": "no-repeat"
+    }
+  }
+}

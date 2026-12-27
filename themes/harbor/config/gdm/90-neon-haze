@@ -1,0 +1,12 @@
+# GDM greeter appearance only; no authentication changes.
+[org/gnome/desktop/interface]
+color-scheme='prefer-dark'
+accent-color='blue'
+font-name='Sans 11'
+cursor-size=24
+
+[org/gnome/login-screen]
+logo='/usr/local/share/neon-haze-2049/gdm-logo.png'
+
+[org/gnome/desktop/screensaver]
+picture-uri='file:///usr/local/share/neon-haze-2049/wallpaper.png'

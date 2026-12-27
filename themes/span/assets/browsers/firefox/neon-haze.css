@@ -1,0 +1,24 @@
+/* Span Silver - Firefox chrome only; no web content styling. */
+:root {
+  --toolbar-bgcolor: #20202a !important;
+  --toolbar-color: #faf9fb !important;
+  --lwt-accent-color: #1b1b24 !important;
+  --lwt-text-color: #faf9fb !important;
+  --toolbar-field-background-color: #121217 !important;
+  --toolbar-field-color: #faf9fb !important;
+  --toolbar-field-focus-background-color: #282832 !important;
+  --toolbar-field-focus-color: #faf9fb !important;
+  --toolbar-field-focus-border-color: #b9b5d0 !important;
+  --toolbarbutton-icon-fill: #faf9fb !important;
+  --toolbarbutton-hover-background: #3a3946 !important;
+  --toolbarbutton-active-background: #42414f !important;
+  --tab-selected-bgcolor: #282832 !important;
+  --tab-selected-textcolor: #b9b5d0 !important;
+  --panel-background: #23232d !important;
+  --panel-color: #faf9fb !important;
+  --panel-border-color: #3a3946 !important;
+}
+#navigator-toolbox { background-color: #1b1b24 !important; color: #faf9fb !important; }
+.tab-background[selected] { background-color: #282832 !important; border-radius: 8px !important; }
+.tabbrowser-tab[selected] .tab-label { color: #b9b5d0 !important; }
+#urlbar-background { border-radius: 8px !important; }

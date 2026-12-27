@@ -1,0 +1,24 @@
+/* Walnut Studio - Firefox chrome only; no web content styling. */
+:root {
+  --toolbar-bgcolor: #261e18 !important;
+  --toolbar-color: #fcf9f5 !important;
+  --lwt-accent-color: #201914 !important;
+  --lwt-text-color: #fcf9f5 !important;
+  --toolbar-field-background-color: #15100d !important;
+  --toolbar-field-color: #fcf9f5 !important;
+  --toolbar-field-focus-background-color: #2f251d !important;
+  --toolbar-field-focus-color: #fcf9f5 !important;
+  --toolbar-field-focus-border-color: #d6ae82 !important;
+  --toolbarbutton-icon-fill: #fcf9f5 !important;
+  --toolbarbutton-hover-background: #44362a !important;
+  --toolbarbutton-active-background: #4d3e2f !important;
+  --tab-selected-bgcolor: #2f251d !important;
+  --tab-selected-textcolor: #d6ae82 !important;
+  --panel-background: #29211a !important;
+  --panel-color: #fcf9f5 !important;
+  --panel-border-color: #44362a !important;
+}
+#navigator-toolbox { background-color: #201914 !important; color: #fcf9f5 !important; }
+.tab-background[selected] { background-color: #2f251d !important; border-radius: 8px !important; }
+.tabbrowser-tab[selected] .tab-label { color: #d6ae82 !important; }
+#urlbar-background { border-radius: 8px !important; }

@@ -1,0 +1,23 @@
+{
+  "name": "span-silver",
+  "displayName": "Span Silver",
+  "description": "Span Silver color theme for VS Code.",
+  "version": "0.0.1",
+  "publisher": "jarvis",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Themes"
+  ],
+  "contributes": {
+    "themes": [
+      {
+        "label": "Span Silver",
+        "uiTheme": "vs-dark",
+        "path": "./themes/span-silver-color-theme.json"
+      }
+    ]
+  },
+  "license": "MIT"
+}

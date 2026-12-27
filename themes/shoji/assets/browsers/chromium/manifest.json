@@ -1,0 +1,74 @@
+{
+  "manifest_version": 3,
+  "name": "Shoji Moss",
+  "version": "1.0.0",
+  "description": "Shoji Moss for Chromium.",
+  "theme": {
+    "colors": {
+      "frame": [
+        16,
+        28,
+        25
+      ],
+      "frame_inactive": [
+        19,
+        31,
+        28
+      ],
+      "toolbar": [
+        21,
+        33,
+        30
+      ],
+      "tab_text": [
+        161,
+        197,
+        169
+      ],
+      "tab_background_text": [
+        249,
+        249,
+        244
+      ],
+      "bookmark_text": [
+        249,
+        249,
+        244
+      ],
+      "ntp_background": [
+        10,
+        18,
+        16
+      ],
+      "ntp_text": [
+        249,
+        249,
+        244
+      ],
+      "ntp_link": [
+        223,
+        222,
+        193
+      ],
+      "button_background": [
+        28,
+        42,
+        37
+      ],
+      "omnibox_background": [
+        10,
+        18,
+        16
+      ],
+      "omnibox_text": [
+        249,
+        249,
+        244
+      ]
+    },
+    "properties": {
+      "ntp_background_alignment": "center",
+      "ntp_background_repeat": "no-repeat"
+    }
+  }
+}

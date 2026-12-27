@@ -1,0 +1,23 @@
+{
+  "name": "harbor-blue",
+  "displayName": "Harbor Blue",
+  "description": "Harbor Blue color theme for VS Code.",
+  "version": "0.0.1",
+  "publisher": "jarvis",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Themes"
+  ],
+  "contributes": {
+    "themes": [
+      {
+        "label": "Harbor Blue",
+        "uiTheme": "vs-dark",
+        "path": "./themes/harbor-blue-color-theme.json"
+      }
+    ]
+  },
+  "license": "MIT"
+}

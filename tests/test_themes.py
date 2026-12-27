@@ -37,7 +37,8 @@ class ThemeTests(unittest.TestCase):
             linear = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
             return sum(a * b for a, b in zip(linear, (0.2126, 0.7152, 0.0722)))
 
-        for key in ("cipher", "trace", "red", "slate", "cobalt", "alpine"):
+        for key in ("cipher", "trace", "red", "slate", "cobalt", "alpine",
+                    "walnut", "harbor", "oxford", "shoji", "span"):
             theme = installer.Theme(key)
             colors = installer.developer_palette(theme)
             for role in ("fg", "muted", "amber", "cyan", "red", "green", "blue", "pink"):
@@ -55,7 +56,8 @@ class ThemeTests(unittest.TestCase):
     def test_papirus_variants(self):
         colors = ["orange", "green", "blue", "pink", "violet", "red", "teal",
                   "orange", "green", "teal", "violet", "pink",
-                  "green", "orange", "red", "blue", "blue", "teal"]
+                  "green", "orange", "red", "blue", "blue", "teal",
+                  "orange", "blue", "red", "green", "violet"]
         for key, color in zip(installer.THEMES, colors, strict=True):
             t = installer.Theme(key)
             interface = installer.read_json(t.config / "appearance.json")["org.gnome.desktop.interface"]

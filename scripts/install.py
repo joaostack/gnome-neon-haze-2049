@@ -56,6 +56,11 @@ THEMES = {
     "slate": ("Slate Office", "Azul", "#bdc9d6", "#d7dce1", "#16191c", ()),
     "cobalt": ("Cobalt Tower", "Azul", "#81aee2", "#c0dae9", "#101b2b", ()),
     "alpine": ("Alpine Quiet", "Verde-água", "#96c6b9", "#e3ddc7", "#151c1b", ()),
+    "walnut": ("Walnut Studio", "Laranja", "#d6ae82", "#eee0c8", "#201914", ()),
+    "harbor": ("Harbor Blue", "Azul", "#8db6cd", "#c6e4e7", "#0c1a23", ()),
+    "oxford": ("Oxford Ink", "Vermelho", "#d29599", "#e2cba1", "#1c1519", ()),
+    "shoji": ("Shoji Moss", "Verde", "#a1c5a9", "#dfdec1", "#101c19", ()),
+    "span": ("Span Silver", "Roxo", "#b9b5d0", "#e2dfe8", "#1b1b24", ()),
 }
 
 # Reuse the matching Papirus and cursor bundles.
@@ -63,6 +68,8 @@ ICON_SOURCES = {
     "dune": "classic", "mist": "matrix", "pacific": "abyss", "lunar": "violet", "tokyo": "sakura",
     "cipher": "matrix", "trace": "classic", "red": "ember",
     "slate": "arctic", "cobalt": "arctic", "alpine": "abyss",
+    "walnut": "classic", "harbor": "arctic", "oxford": "ember",
+    "shoji": "matrix", "span": "violet",
 }
 
 
@@ -641,7 +648,8 @@ def developer_palette(theme):
     palette = dict(bg=theme.bg, surface=blend(7), card=blend(19), border=blend(47),
                    fg="#e6ebf0", muted="#9aaabd", amber=theme.accent, cyan=theme.highlight,
                    pink="#e6a1d5", red="#ff788c", green="#a8d7a2", blue="#98c5ff")
-    if theme.name in {"cipher", "trace", "red", "slate", "cobalt", "alpine"}:
+    if theme.name in {"cipher", "trace", "red", "slate", "cobalt", "alpine",
+                      "walnut", "harbor", "oxford", "shoji", "span"}:
         palette.update(pink="#cbb2cc", red="#f18e94", green="#a8cbb1", blue="#9dbce0")
     return palette
 

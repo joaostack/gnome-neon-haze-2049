@@ -1,0 +1,74 @@
+{
+  "manifest_version": 3,
+  "name": "Oxford Ink",
+  "version": "1.0.0",
+  "description": "Oxford Ink for Chromium.",
+  "theme": {
+    "colors": {
+      "frame": [
+        28,
+        21,
+        25
+      ],
+      "frame_inactive": [
+        31,
+        23,
+        27
+      ],
+      "toolbar": [
+        34,
+        25,
+        29
+      ],
+      "tab_text": [
+        210,
+        149,
+        153
+      ],
+      "tab_background_text": [
+        250,
+        246,
+        238
+      ],
+      "bookmark_text": [
+        250,
+        246,
+        238
+      ],
+      "ntp_background": [
+        18,
+        14,
+        16
+      ],
+      "ntp_text": [
+        250,
+        246,
+        238
+      ],
+      "ntp_link": [
+        226,
+        203,
+        161
+      ],
+      "button_background": [
+        43,
+        32,
+        36
+      ],
+      "omnibox_background": [
+        18,
+        14,
+        16
+      ],
+      "omnibox_text": [
+        250,
+        246,
+        238
+      ]
+    },
+    "properties": {
+      "ntp_background_alignment": "center",
+      "ntp_background_repeat": "no-repeat"
+    }
+  }
+}

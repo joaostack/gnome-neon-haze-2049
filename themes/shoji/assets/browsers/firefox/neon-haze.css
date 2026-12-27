@@ -1,0 +1,24 @@
+/* Shoji Moss - Firefox chrome only; no web content styling. */
+:root {
+  --toolbar-bgcolor: #15211e !important;
+  --toolbar-color: #f9f9f4 !important;
+  --lwt-accent-color: #101c19 !important;
+  --lwt-text-color: #f9f9f4 !important;
+  --toolbar-field-background-color: #0a1210 !important;
+  --toolbar-field-color: #f9f9f4 !important;
+  --toolbar-field-focus-background-color: #1c2a25 !important;
+  --toolbar-field-focus-color: #f9f9f4 !important;
+  --toolbar-field-focus-border-color: #a1c5a9 !important;
+  --toolbarbutton-icon-fill: #f9f9f4 !important;
+  --toolbarbutton-hover-background: #2d3d35 !important;
+  --toolbarbutton-active-background: #34463d !important;
+  --tab-selected-bgcolor: #1c2a25 !important;
+  --tab-selected-textcolor: #a1c5a9 !important;
+  --panel-background: #172520 !important;
+  --panel-color: #f9f9f4 !important;
+  --panel-border-color: #2d3d35 !important;
+}
+#navigator-toolbox { background-color: #101c19 !important; color: #f9f9f4 !important; }
+.tab-background[selected] { background-color: #1c2a25 !important; border-radius: 8px !important; }
+.tabbrowser-tab[selected] .tab-label { color: #a1c5a9 !important; }
+#urlbar-background { border-radius: 8px !important; }

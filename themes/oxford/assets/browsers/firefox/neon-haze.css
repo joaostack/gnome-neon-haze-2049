@@ -1,0 +1,24 @@
+/* Oxford Ink - Firefox chrome only; no web content styling. */
+:root {
+  --toolbar-bgcolor: #22191d !important;
+  --toolbar-color: #faf6ee !important;
+  --lwt-accent-color: #1c1519 !important;
+  --lwt-text-color: #faf6ee !important;
+  --toolbar-field-background-color: #120e10 !important;
+  --toolbar-field-color: #faf6ee !important;
+  --toolbar-field-focus-background-color: #2b2024 !important;
+  --toolbar-field-focus-color: #faf6ee !important;
+  --toolbar-field-focus-border-color: #d29599 !important;
+  --toolbarbutton-icon-fill: #faf6ee !important;
+  --toolbarbutton-hover-background: #402e32 !important;
+  --toolbarbutton-active-background: #493539 !important;
+  --tab-selected-bgcolor: #2b2024 !important;
+  --tab-selected-textcolor: #d29599 !important;
+  --panel-background: #251b1f !important;
+  --panel-color: #faf6ee !important;
+  --panel-border-color: #402e32 !important;
+}
+#navigator-toolbox { background-color: #1c1519 !important; color: #faf6ee !important; }
+.tab-background[selected] { background-color: #2b2024 !important; border-radius: 8px !important; }
+.tabbrowser-tab[selected] .tab-label { color: #d29599 !important; }
+#urlbar-background { border-radius: 8px !important; }

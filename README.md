@@ -17,7 +17,7 @@ Original desktop concept by **Jarvis (OpenAI)** for **@joaostack**.
 ## Choose a theme
 
 Run `bash install.sh` in a terminal. Press **Enter** or **1** for the original
-Neon Haze Noir. Choose **2–18** for the other themes, **b** for user backups, **0** for cleanup or
+Neon Haze Noir. Choose **2–23** for the other themes, **b** for user backups, **0** for cleanup or
 **q** to quit. The installer shows color swatches in compatible terminals.
 Use `NO_COLOR=1 bash install.sh` to disable colors.
 
@@ -41,8 +41,13 @@ Use `NO_COLOR=1 bash install.sh` to disable colors.
 | 16 | Slate Office | Blue | `slate` |
 | 17 | Cobalt Tower | Blue | `cobalt` |
 | 18 | Alpine Quiet | Teal | `alpine` |
+| 19 | Walnut Studio | Orange | `walnut` |
+| 20 | Harbor Blue | Blue | `harbor` |
+| 21 | Oxford Ink | Red | `oxford` |
+| 22 | Shoji Moss | Green | `shoji` |
+| 23 | Span Silver | Violet | `span` |
 
-All eighteen use a 48 px dock, a matching cursor and Papirus-Dark application icons.
+All 23 use a 48 px dock, a matching cursor and Papirus-Dark application icons.
 They also share a fully transparent top bar with rounded, tinted indicator
 capsules, a blurred dock using Dash to Dock's built-in theme, and 90% Ptyxis
 background opacity. Application blur is limited to Ptyxis, not all windows.
@@ -87,6 +92,16 @@ To update just the classic icon set, run `bash install.sh --theme classic --icon
 | ![Graphite facade](themes/slate/assets/wallpaper.jpg) | ![City at dusk](themes/cobalt/assets/wallpaper.jpg) | ![Monochrome peaks](themes/alpine/assets/wallpaper.jpg) |
 | Cool gray on graphite | Steel blue and navy | Sage and warm ivory |
 
+| Walnut Studio | Harbor Blue | Oxford Ink |
+| --- | --- | --- |
+| ![Wooden staircase](themes/walnut/assets/wallpaper.jpg) | ![Ocean swells](themes/harbor/assets/wallpaper.jpg) | ![Book spines](themes/oxford/assets/wallpaper.jpg) |
+| Warm walnut and parchment | Midnight blue and sea mist | Burgundy and antique gold |
+
+| Shoji Moss | Span Silver |
+| --- | --- |
+| ![Japanese interior](themes/shoji/assets/wallpaper.jpg) | ![Bridge in fog](themes/span/assets/wallpaper.jpg) |
+| Moss and rice paper | Silver and soft violet |
+
 Without a terminal the installer defaults to classic. To switch back, rerun
 the installer with the other choice. Reload the unpacked Chromium theme if needed.
 
@@ -100,7 +115,7 @@ bash install.sh --theme matrix --icons-only
 bash install.sh --theme arctic --dev-only
 ```
 
-All eighteen themes generate matching Starship, Neovim and Fastfetch colors.
+All 23 themes generate matching Starship, Neovim and Fastfetch colors.
 Full installs and `--dev-only` install missing Git, Zsh, Starship, eza, Oh My Zsh,
 zsh-autosuggestions and zsh-syntax-highlighting. Neovim and Fastfetch are themed
 without installing their executables. Start Zsh with `exec zsh`. The login shell
@@ -133,7 +148,7 @@ uses the Matrix wallpaper and green accent with the shared logo.
 
 ## Wallpaper gallery
 
-All 23 Unsplash photos are included locally at 3840 × 2160. The desktop screenshot shows the older release.
+All 28 Unsplash photos are included locally at 3840 × 2160. The desktop screenshot shows the older release.
 Press **Enter** for the default, or select another wallpaper from the gallery.
 The **Original** option now selects a neon street scene. Matrix has three
 wallpapers; the other themes keep their dedicated artwork. An explicit
@@ -273,7 +288,7 @@ bash install.sh --uninstall
 
 Type **LIMPAR** in the terminal to proceed. Enter or Ctrl+C cancels at the
 confirmation. Close themed apps first, then sign out and back in afterwards.
-This removes all eighteen theme variants from the active desktop. GNOME uses your
+This removes all 23 theme variants from the active desktop. GNOME uses your
 distribution's defaults for interface, fonts, icons, cursor and wallpaper.
 
 - The cleanup resets selected dconf keys, including bundled extension preferences
@@ -374,3 +389,8 @@ only to original code and configuration, not third-party artwork/fonts.
 | `slate` | [Samuel Scalzo](https://unsplash.com/photos/a-black-and-white-photo-of-a-building-xyuYk9oLA8I) |
 | `cobalt` | [cody gallo](https://unsplash.com/photos/city-skyline-across-body-of-water-during-night-time-naT-IzeqwuY) |
 | `alpine` | [Mathias Reding](https://unsplash.com/photos/a-black-and-white-photo-of-a-mountain-range--6uN87kZrdE) |
+| `walnut` | [Declan Sun](https://unsplash.com/photos/modern-wooden-staircase-with-warm-ambient-lighting-J9NFc4iJmrA) |
+| `harbor` | [Michael Benz](https://unsplash.com/photos/high-angle-photo-of-sea-with-waves-IgWNxx7paz4) |
+| `oxford` | [Rui Silva sj](https://unsplash.com/photos/black-and-white-book-page-scUdSwpa95Q) |
+| `shoji` | [Diego Guzmán](https://unsplash.com/photos/empty-dim-room-y6tOD26Z1_E) |
+| `span` | [Tom van Hoogstraten](https://unsplash.com/photos/conjunction-bridge-under-white-sky-1JWmFju8vVg) |

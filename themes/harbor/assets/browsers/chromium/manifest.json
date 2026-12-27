@@ -1,0 +1,74 @@
+{
+  "manifest_version": 3,
+  "name": "Harbor Blue",
+  "version": "1.0.0",
+  "description": "Harbor Blue for Chromium.",
+  "theme": {
+    "colors": {
+      "frame": [
+        12,
+        26,
+        35
+      ],
+      "frame_inactive": [
+        14,
+        29,
+        38
+      ],
+      "toolbar": [
+        16,
+        31,
+        40
+      ],
+      "tab_text": [
+        141,
+        182,
+        205
+      ],
+      "tab_background_text": [
+        245,
+        250,
+        251
+      ],
+      "bookmark_text": [
+        245,
+        250,
+        251
+      ],
+      "ntp_background": [
+        8,
+        17,
+        23
+      ],
+      "ntp_text": [
+        245,
+        250,
+        251
+      ],
+      "ntp_link": [
+        198,
+        228,
+        231
+      ],
+      "button_background": [
+        23,
+        39,
+        49
+      ],
+      "omnibox_background": [
+        8,
+        17,
+        23
+      ],
+      "omnibox_text": [
+        245,
+        250,
+        251
+      ]
+    },
+    "properties": {
+      "ntp_background_alignment": "center",
+      "ntp_background_repeat": "no-repeat"
+    }
+  }
+}
