@@ -156,6 +156,7 @@ class Options(ModalScreen):
         return args
 
     def on_button_pressed(self, event):
+        event.stop()
         key = event.button.id
         if key == "back":
             self.dismiss()
@@ -328,7 +329,8 @@ class Neon(App):
         self.query_one("#apply", Button).focus()
 
     def on_button_pressed(self, event):
-        self.action_section(event.button.id)
+        if event.button.id in {"install", "customize", "wallpaper", "backups", "system", "apply"}:
+            self.action_section(event.button.id)
 
     def action_section(self, section):
         if isinstance(self.screen, ModalScreen):

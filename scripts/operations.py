@@ -55,6 +55,7 @@ class Review(ModalScreen):
             self.dismiss()
 
     def on_button_pressed(self, event):
+        event.stop()
         if self.busy:
             return
         if event.button.id == "back":

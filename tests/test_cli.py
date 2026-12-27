@@ -168,6 +168,35 @@ class PickerTests(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(picker.screen.arguments(), ["install", "classic", "--dev-only"])
                 await pilot.press("escape")
 
+    async def test_back_button_returns_to_dashboard(self):
+        for size in ((100, 35), (42, 21)):
+            with self.subTest(size=size):
+                picker = self.picker(dry_run=True)
+                async with picker.run_test(size=size) as pilot:
+                    dashboard = picker.screen
+                    for key in ("f2", "f3", "f4", "f5", "f6"):
+                        await pilot.press(key)
+                        self.assertIsNot(picker.screen, dashboard)
+                        await pilot.click("#back")
+                        await pilot.pause()
+                        self.assertIs(picker.screen, dashboard)
+
+    async def test_review_back_preserves_options(self):
+        picker = self.picker(dry_run=True)
+        async with picker.run_test(size=(100, 35)) as pilot:
+            dashboard = picker.screen
+            await pilot.press("f3")
+            options = picker.screen
+            await pilot.click("#review")
+            await picker.workers.wait_for_complete()
+            self.assertIsNot(picker.screen, options)
+            await pilot.click("#back")
+            await pilot.pause()
+            self.assertIs(picker.screen, options)
+            await pilot.click("#back")
+            await pilot.pause()
+            self.assertIs(picker.screen, dashboard)
+
     async def test_top_bar_shortcut(self):
         picker = self.picker(dry_run=True)
         async with picker.run_test() as pilot:
