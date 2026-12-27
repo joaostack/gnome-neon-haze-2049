@@ -31,6 +31,8 @@ def files():
         yield profile / "chrome/neon-haze.css"
         yield profile / "chrome/userChrome.css"
         yield profile / "user.js"
+    yield app.DATA / "flatpak/overrides/global"
+    yield from app.gtk_compat.files(app)
     for version in ("3", "4"):
         for name in app.GTK_FILES:
             yield app.CONF / f"gtk-{version}.0" / name

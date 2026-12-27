@@ -298,8 +298,8 @@ or select it directly:
 | GNOME | Space Grotesk Medium 11 pt for the interface and document text, orange accent, dark UI, Papirus-Dark with orange folders, amber Adwaita-derived cursor |
 | Shell | Dash to Dock (48 px), transparent top bar with rounded indicator capsules, integrated dock theme with blur, Astra Monitor (Space Grotesk 11 pt, CPU/GPU/RAM in amber/cyan/pink) |
 | Extensions | Inventory of 14 enabled extensions and their portable dconf settings |
-| GTK 3 / 4, libadwaita | Rewaita dark preset, rounded corners, amber accents |
-| Flatpak | Read-only access to six theme CSS files; Rewaita alone can write them; Qt Adwaita-Dark for FMIT if installed |
+| GTK 2 / 3 / 4, libadwaita | Palette for GTK2, legacy GTK3/4 colors and Rewaita for modern GTK; toolkit-native widget geometry |
+| Flatpak | Scoped GTK3/4 palettes in each installed app's config directory (including Sober); no additional sandbox permissions; Qt Adwaita-Dark for FMIT if installed |
 | Ptyxis | Neon Haze Noir palette, JetBrainsMono Nerd Font (non-Mono variant), background opacity 90%, Ptyxis-only window blur, block cursor |
 | VS Code | Declarative VSIX: Neon Haze Noir + JetBrains Nerd Font |
 | Firefox | Local userChrome palette, preserves existing imports and user.js |
@@ -330,7 +330,15 @@ On Ubuntu sessions, the installer reuses Ubuntu's dock, indicators and tiling
 extension when present. It also looks for Firefox Snap profiles. Unavailable
 extension downloads produce warnings and installation continues. On desktops
 without a native accent setting, Rewaita uses the preset color for GTK.
-The GTK 3 fallback is Adwaita-dark. If Ptyxis is absent, the palette is saved
+The GTK 3 fallback is Adwaita-dark. GTK2 uses a native gtkrc color palette;
+GTK4 before 4.16 uses named colors instead of CSS custom properties.
+Flatpaks have separate XDG config directories, so Neon writes a managed palette
+and import for each installed application rather than relying on host CSS
+permissions alone. Existing app CSS is preserved and remains able to override
+the palette. After installing a new Flatpak, or changing themes, run
+`./neon apply classic --only gtk` (replace `classic` with the selected theme).
+Restart affected apps; this styles native GTK dialogs and controls, not
+game-rendered or other non-GTK interfaces. If Ptyxis is absent, the palette is saved
 without changing the default terminal.
 
 Run from a logged-in GNOME session, as your normal user (not root):

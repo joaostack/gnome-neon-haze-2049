@@ -17,7 +17,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-from scripts import panels, shell_setup
+from scripts import gtk_compat, panels, shell_setup
 from scripts.catalog import ASSETS, CONFIG, ICON_SOURCES, THEMES, Theme
 from scripts.render import (
     developer_palette,  # noqa: F401 - public installer API
@@ -321,12 +321,12 @@ def install_rewaita(theme):
             "https://flathub.org/repo/flathub.flatpakrepo")
         run("flatpak", "install", "--user", "-y", "flathub", APP)
     if shutil.which("flatpak"):
-        # Global read-only access to six CSS files, not whole config directories.
+        # Rewaita alone needs write access to the six host CSS files.
         for name in ("global", APP, "io.github.gillesdegottex.FMIT"):
             f = DATA / "flatpak/overrides" / name
             require_managed(f, file_only=True)
             backup(f)
-        ro, rw = [], []
+        rw = []
         for ver in ("3", "4"):
             for name in GTK_FILES:
                 target = CONF / f"gtk-{ver}.0" / name
@@ -335,9 +335,7 @@ def install_rewaita(theme):
                 if not target.exists():
                     write(target, "")
                 path = f"xdg-config/gtk-{ver}.0/{name}"
-                ro.append("--filesystem=" + path + ":ro")
                 rw.append("--filesystem=" + path + ":rw")
-        run("flatpak", "override", "--user", *ro)
         run("flatpak", "override", "--user", *rw, APP)
         if run("flatpak", "info", "io.github.gillesdegottex.FMIT", check=False, capture=True).returncode == 0:
             run("flatpak", "override", "--user", "--env=QT_STYLE_OVERRIDE=Adwaita-Dark",
@@ -381,6 +379,10 @@ def apply_rewaita(theme):
     # Some versions rewrite default preferences while starting the CLI.
     write(prefs, json.dumps(current, indent=2) + "\n")
     validate_rewaita(theme)
+    gtk_compat.apply(sys.modules[__name__], theme)
+    # Old global bind mounts shadowed each application's own gtk.css.
+    # Remove only the exact six legacy permissions; keep unrelated overrides.
+    edit_theme_file(DATA / "flatpak/overrides/global", lambda s: clean_overrides(s, "global"))
 
 
 def validate_rewaita(theme):
@@ -876,6 +878,7 @@ def clean_overrides(text, name):
 
 
 def clean_gtk():
+    gtk_compat.clean(sys.modules[__name__])
     appdata = HOME / ".var/app" / APP / "data"
     labels = {Theme(k).label + ".css" for k in THEMES}
     for version in ("3", "4"):

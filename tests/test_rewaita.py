@@ -28,6 +28,9 @@ class RewaitaTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             home = Path(temp)
             conf = home / ".config"
+            override = home / "data/flatpak/overrides/global"
+            override.parent.mkdir(parents=True)
+            override.write_text("[Context]\nfilesystems=downloads;xdg-config/gtk-4.0/gtk.css:ro;\n")
 
             def run(*args, **kwargs):
                 if args[:2] == ("gsettings", "list-keys"):
@@ -46,6 +49,8 @@ class RewaitaTests(unittest.TestCase):
                     patch.object(installer.shutil, "which", return_value="flatpak"):
                 installer.install_rewaita(theme)
                 self.assertTrue((home / "backup/dconf/org_gnome_desktop_interface.ini").is_file())
+                self.assertEqual(override.read_text(), "[Context]\nfilesystems=downloads;\n")
+                self.assertTrue((home / "backup/files/data/flatpak/overrides/global").is_file())
 
     def test_stale_accent_even_when_toggle_matches(self):
         with tempfile.TemporaryDirectory() as temp, patch.object(installer, "CONF", Path(temp)):
