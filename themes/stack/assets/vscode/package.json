@@ -1,0 +1,23 @@
+{
+  "name": "stack-protocol",
+  "displayName": "Stack Protocol",
+  "description": "Stack Protocol color theme for VS Code.",
+  "version": "0.0.1",
+  "publisher": "jarvis",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Themes"
+  ],
+  "contributes": {
+    "themes": [
+      {
+        "label": "Stack Protocol",
+        "uiTheme": "vs-dark",
+        "path": "./themes/stack-protocol-color-theme.json"
+      }
+    ]
+  },
+  "license": "MIT"
+}

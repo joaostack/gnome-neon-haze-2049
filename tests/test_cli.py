@@ -201,10 +201,10 @@ class PickerTests(unittest.IsolatedAsyncioTestCase):
         picker = self.picker(dry_run=True)
         async with picker.run_test() as pilot:
             await pilot.press("f3", "enter", "down", "enter", "tab", "enter", "end", "enter")
-            self.assertEqual(picker.screen.arguments(), ["customize", "classic", "--only", "top-bar", "--top-bar", "halo"])
+            self.assertEqual(picker.screen.arguments(), ["customize", "classic", "--only", "top-bar", "--top-bar", "metro"])
             await pilot.click("#review")
             await picker.workers.wait_for_complete()
-            self.assertIn("Halo", str(picker.screen.query_one("#output").content))
+            self.assertIn("Metro", str(picker.screen.query_one("#output").content))
             self.assertFalse(picker.screen.query_one("#confirm").display)
 
     @unittest.skipIf(os.geteuid() == 0, "Live operations reject root")

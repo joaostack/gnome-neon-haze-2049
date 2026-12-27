@@ -48,8 +48,8 @@ Use `./neon tui --dry-run` to explore without applying changes.
 ### Top bars
 
 Press **F3**, choose **Top bar only**, then pick a style. This leaves the dock
-and Astra Monitor settings intact. All 23 themes support the original floating
-capsules plus ten alternatives. The GNOME User Themes extension must be enabled.
+and Astra Monitor settings intact. All 24 themes support the original floating
+capsules plus eighteen alternatives. The GNOME User Themes extension must be enabled.
 
 | Style | Appearance |
 | --- | --- |
@@ -63,6 +63,14 @@ capsules plus ten alternatives. The GNOME User Themes extension must be enabled.
 | Minimal | Text and icons on a transparent bar |
 | Terminal | Square blocks with accent edges |
 | Halo | Soft glow around the buttons |
+| Contour | Fine floating outlines and highlighted clock |
+| Aurora | Subtle vertical gradient and warm lower edge |
+| Obsidian | Matte rounded groups, minimal controls |
+| Ribbon | Dark strip with a luminous lower edge |
+| Telemetry | Compact instrument-panel blocks |
+| Stealth | Low-profile, subdued tinted controls |
+| Orbit | Rounded status groups and high-contrast clock |
+| Metro | Crisp rectangular tabs with accent edges |
 
 ## Command-line automation
 
@@ -147,8 +155,18 @@ Neon Haze Noir is the default. Short terminals hide the wallpaper thumbnail.
 | 21 | Oxford Ink | Red | `oxford` |
 | 22 | Shoji Moss | Green | `shoji` |
 | 23 | Span Silver | Violet | `span` |
+| 24 | Stack Protocol | Teal | `stack` |
 
-All 23 use a 48 px dock, a matching cursor and Papirus-Dark application icons.
+**Stack Protocol** is a personal cyber-noir preset for João, with graphite-blue
+surfaces, electric cyan and amber accents, and an original 4K vector HUD
+wallpaper. Try it with the Orbit or Telemetry top bar:
+
+```bash
+./neon apply stack --top-bar telemetry --dry-run
+./neon apply stack --top-bar orbit
+```
+
+All 24 use a 48 px dock, a matching cursor and Papirus-Dark application icons.
 By default they share a fully transparent top bar with rounded, tinted indicator
 capsules, a blurred dock using Dash to Dock's built-in theme, and 90% Ptyxis
 background opacity. Application blur is limited to Ptyxis, not all windows.
@@ -216,7 +234,7 @@ the installer with the other choice. Reload the unpacked Chromium theme if neede
 ./neon install arctic --dev-only
 ```
 
-All 23 themes generate matching Starship, Neovim and Fastfetch colors.
+All 24 themes generate matching Starship, Neovim and Fastfetch colors.
 Full installs and `--dev-only` install missing Git, Zsh, Starship, eza, Oh My Zsh,
 zsh-autosuggestions and zsh-syntax-highlighting. Neovim and Fastfetch are themed
 without installing their executables. Start Zsh with `exec zsh`. The login shell
@@ -405,7 +423,7 @@ Choose **System → Uninstall Neon** or run
 
 Type **UNINSTALL** in the terminal to proceed. Enter or Ctrl+C cancels at the
 confirmation. Close themed apps first, then sign out and back in afterwards.
-This removes all 23 theme variants from the active desktop. GNOME uses your
+This removes all 24 theme variants from the active desktop. GNOME uses your
 distribution's defaults for interface, fonts, icons, cursor and wallpaper.
 
 - The cleanup resets selected dconf keys, including bundled extension preferences
@@ -471,6 +489,7 @@ fresh-install visual check on each desktop remains pending.
 - Original configuration, visuals, palette, theme and script: João / Jarvis (OpenAI). See LICENSE.
 - Desktop preview supplied by @joaostack. The previous artwork visible in that screenshot is excluded from the MIT license.
 - The bundled photographs use the [Unsplash License](https://unsplash.com/license). See [photo metadata](assets/unsplash.json) for the local paths and source IDs.
+- Stack Protocol's original vector wallpaper was created for this project; see [original artwork metadata](assets/original-wallpapers.json) and [editable SVG](themes/stack/assets/wallpaper.svg). It uses the MIT license.
 - [Papirus](https://github.com/PapirusDevelopmentTeam/papirus-icon-theme) at e37bfc3183379430e26bf46769c7e8cd715a8c10. Each bundle includes unmodified folder SVGs under standard icon names, AUTHORS and LICENSE (GPLv3).
 - All seven cursors: recolored Adwaita cursor artwork by the [GNOME Project](https://www.gnome.org/), CC BY-SA 3.0; original shapes, modified colors, original notices included in archive. Modifications distributed under the same CC BY-SA license.
 - [Space Grotesk](https://github.com/floriankarsten/space-grotesk) and [JetBrains Nerd Font](https://github.com/ryanoasis/nerd-fonts) v3.5.1: OFL notices included beside fonts; non-Mono variant intentional.

@@ -31,6 +31,7 @@ THEMES = {
     "oxford": ("Oxford Ink", "Red", "#d29599", "#e2cba1", "#1c1519", ()),
     "shoji": ("Shoji Moss", "Green", "#a1c5a9", "#dfdec1", "#101c19", ()),
     "span": ("Span Silver", "Violet", "#b9b5d0", "#e2dfe8", "#1b1b24", ()),
+    "stack": ("Stack Protocol", "Teal", "#66e3f2", "#ffbd7a", "#101925", ()),
 }
 
 # Reuse the matching Papirus and cursor bundles.
@@ -39,7 +40,7 @@ ICON_SOURCES = {
     "cipher": "matrix", "trace": "classic", "red": "ember",
     "slate": "arctic", "cobalt": "arctic", "alpine": "abyss",
     "walnut": "classic", "harbor": "arctic", "oxford": "ember",
-    "shoji": "matrix", "span": "violet",
+    "shoji": "matrix", "span": "violet", "stack": "abyss",
 }
 
 

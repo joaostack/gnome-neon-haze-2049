@@ -25,7 +25,8 @@ class ThemeTests(unittest.TestCase):
         for name in installer.THEMES:
             theme = installer.Theme(name)
             variants = {installer.panels.stylesheet(theme, style) for style in installer.panels.STYLES}
-            self.assertEqual(len(variants), 11)
+            self.assertEqual(len(installer.panels.STYLES), 19)
+            self.assertEqual(len(variants), 19)
             for css in variants:
                 self.assertNotRegex(css, r"@[A-Z]+@")
                 self.assertIn("screen-sharing-indicator", css)
@@ -57,7 +58,7 @@ class ThemeTests(unittest.TestCase):
         colors = ["orange", "green", "blue", "pink", "violet", "red", "teal",
                   "orange", "green", "teal", "violet", "pink",
                   "green", "orange", "red", "blue", "blue", "teal",
-                  "orange", "blue", "red", "green", "violet"]
+                  "orange", "blue", "red", "green", "violet", "teal"]
         for key, color in zip(installer.THEMES, colors, strict=True):
             t = installer.Theme(key)
             interface = installer.read_json(t.config / "appearance.json")["org.gnome.desktop.interface"]
@@ -281,12 +282,38 @@ class ThemeTests(unittest.TestCase):
         credits = installer.read_json(ROOT / "assets/unsplash.json")
         paths = {installer.Theme(k).wallpaper_source(w).relative_to(ROOT).as_posix()
                  for k in installer.THEMES for w in installer.Theme(k).wallpapers}
-        self.assertEqual(paths, {photo["file"] for photo in credits.values()})
-        self.assertEqual(len({photo["photo"] for photo in credits.values()}), len(paths))
+        originals = installer.read_json(ROOT / "assets/original-wallpapers.json")
+        photo_paths = {photo["file"] for photo in credits.values()}
+        original_paths = {art["file"] for art in originals.values()}
+        self.assertEqual(paths, photo_paths | original_paths)
+        self.assertFalse(photo_paths & original_paths)
+        self.assertEqual(len({photo["photo"] for photo in credits.values()}), len(photo_paths))
+        for art in originals.values():
+            self.assertTrue((ROOT / art["source"]).is_file())
+            self.assertTrue(art["creator"])
+            self.assertEqual(art["license"], "MIT")
         for photo in credits.values():
             self.assertTrue(photo["source"].startswith("https://unsplash.com/photos/"))
             self.assertTrue(photo["source"].endswith(photo["photo"]))
             self.assertTrue(photo["photographer"])
+
+    def test_stack_protocol_wallpaper_and_palette(self):
+        theme = installer.Theme("stack")
+        self.assertEqual(theme.label, "Stack Protocol")
+        self.assertEqual(theme.bg, "#101925")
+        self.assertEqual(theme.accent, "#66e3f2")
+        self.assertEqual(theme.highlight, "#ffbd7a")
+        self.assertEqual(installer.ICON_SOURCES[theme.name], "abyss")
+        source = theme.assets / "wallpaper.svg"
+        self.assertIn("STACK PROTOCOL", source.read_text())
+        self.assertEqual(theme.wallpaper_source("default").read_bytes()[:3], b"\xff\xd8\xff")
+        try:
+            from PIL import Image
+        except ImportError:
+            self.skipTest("Optional Pillow dependency missing")
+        with Image.open(theme.wallpaper_source("default")) as image:
+            self.assertEqual(image.size, (3840, 2160))
+            image.verify()
 
     def test_wallpaper_only(self):
         with tempfile.TemporaryDirectory() as temp, \
