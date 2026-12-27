@@ -184,11 +184,7 @@ def write(dest, content):
 
 
 def load_dconf(path, contents):
-    name = path.strip("/").replace("/", "_")
-    target = BACKUP / "dconf" / (name + ".ini")
-    target.parent.mkdir(parents=True, exist_ok=True)
-    if not target.exists():
-        target.write_text(run("dconf", "dump", path, capture=True).stdout)
+    snapshot_dconf(path)
     run("dconf", "load", path, input=contents)
 
 
@@ -256,8 +252,7 @@ def check_desktop():
     desktop = os.environ.get("XDG_CURRENT_DESKTOP", "").upper().split(":")
     if not shutil.which("gnome-shell") or (desktop != [""] and "GNOME" not in desktop):
         raise SystemExit("Abra uma sessão GNOME para instalar o tema completo.")
-    keys = run("gsettings", "list-keys", "org.gnome.desktop.interface", capture=True).stdout
-    if "color-scheme" not in keys.splitlines():
+    if "color-scheme" not in schema_keys("org.gnome.desktop.interface"):
         raise SystemExit("A instalação completa requer GNOME com suporte a color-scheme (42+).")
 
 
@@ -337,9 +332,13 @@ def install_assets(theme):
         DATA / f"org.gnome.Ptyxis/palettes/{theme.palette}.palette")
 
 
+def schema_keys(schema, *, check=True):
+    result = run("gsettings", "list-keys", schema, capture=True, check=check)
+    return set(result.stdout.splitlines()) if not result.returncode else set()
+
+
 def has_accent():
-    keys = run("gsettings", "list-keys", "org.gnome.desktop.interface", capture=True).stdout
-    return "accent-color" in keys.splitlines()
+    return "accent-color" in schema_keys("org.gnome.desktop.interface")
 
 
 def install_rewaita(theme):
@@ -417,7 +416,8 @@ def extension_info(uuid, major):
     query = urllib.parse.urlencode({"uuid": uuid, "shell_version": major})
     with urllib.request.urlopen(EGO + "/extension-info/?" + query, timeout=30) as response:
         info = json.load(response)
-    if info.get("uuid") != uuid or not info.get("download_url", "").startswith("/download-extension/"):
+    url = info.get("download_url") if isinstance(info, dict) else None
+    if not isinstance(url, str) or not url.startswith("/download-extension/") or info.get("uuid") != uuid:
         raise RuntimeError(f"No compatible official extension for {uuid}")
     return info
 
@@ -454,6 +454,30 @@ def install_panel_theme(theme):
     load_dconf("/org/gnome/shell/extensions/blur-my-shell/", "[panel]\nblur=false\n")
 
 
+def install_extension(uuid, major):
+    info = extension_info(uuid, major)
+    with tempfile.TemporaryDirectory() as temp:
+        file = Path(temp) / "extension.zip"
+        with urllib.request.urlopen(EGO + info["download_url"], timeout=60) as response:
+            with file.open("wb") as out:
+                shutil.copyfileobj(response, out)
+        with zipfile.ZipFile(file) as archive:
+            meta = json.loads(archive.read("metadata.json"))
+            versions = meta.get("shell-version") if isinstance(meta, dict) else None
+            if (not isinstance(versions, list) or major not in versions
+                    or meta.get("uuid") != uuid or "extension.js" not in archive.namelist()):
+                raise RuntimeError(f"Incompatible extension archive: {uuid}")
+        run("gnome-extensions", "install", str(file))
+        marker = STATE / "neon-haze-2049/installed-extensions" / uuid
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        marker.touch()
+
+
+def enabled_extensions():
+    raw = run("gsettings", "get", "org.gnome.shell", "enabled-extensions", capture=True).stdout
+    return ast.literal_eval(raw.strip().removeprefix("@as "))
+
+
 def install_extensions(theme):
     major = re.search(r"\d+", run("gnome-shell", "--version", capture=True).stdout).group()
     wanted = read_json(CONFIG / "extensions.json")
@@ -475,20 +499,7 @@ def install_extensions(theme):
             continue
         try:
             if not exists:
-                info = extension_info(uuid, major)
-                with tempfile.TemporaryDirectory() as temp:
-                    file = Path(temp) / "extension.zip"
-                    with urllib.request.urlopen(EGO + info["download_url"], timeout=60) as response:
-                        with file.open("wb") as out:
-                            shutil.copyfileobj(response, out)
-                    with zipfile.ZipFile(file) as archive:
-                        meta = json.loads(archive.read("metadata.json"))
-                        if meta["uuid"] != uuid or major not in [str(v).split(".")[0] for v in meta["shell-version"]]:
-                            raise RuntimeError(f"Incompatible extension archive: {uuid}")
-                    run("gnome-extensions", "install", str(file))
-                    marker = STATE / "neon-haze-2049/installed-extensions" / uuid
-                    marker.parent.mkdir(parents=True, exist_ok=True)
-                    marker.touch()
+                install_extension(uuid, major)
         except (urllib.error.URLError, TimeoutError, RuntimeError, ValueError, zipfile.BadZipFile,
                 subprocess.CalledProcessError, FileNotFoundError, KeyError) as error:
             print(f"  Extensão ignorada ({uuid}): {error}")
@@ -504,8 +515,7 @@ def install_extensions(theme):
     else:
         print("  User Themes indisponível; mantendo painel com blur.")
     # Merge enabled extensions; do not remove unrelated entries.
-    raw = run("gsettings", "get", "org.gnome.shell", "enabled-extensions", capture=True).stdout.strip()
-    existing = ast.literal_eval(raw.removeprefix("@as "))
+    existing = enabled_extensions()
     result = list(dict.fromkeys([x for x in existing if x != "Vitals@CoreCoding.com"] + enabled))
     run("gsettings", "set", "org.gnome.shell", "enabled-extensions", repr(result))
     run("gsettings", "set", "org.gnome.shell", "disable-user-extensions", "false")
@@ -530,19 +540,23 @@ def apply_appearance(wallpaper, theme):
         interface["gtk-theme"] = "'Adwaita-dark'"
     settings("org.gnome.desktop.interface", interface)
     apply_wallpaper(wallpaper)
+    configure_ptyxis(c)
+
+
+def configure_ptyxis(appearance):
     schemas = run("gsettings", "list-schemas", capture=True).stdout.splitlines()
     if "org.gnome.Ptyxis" not in schemas:
         print("  Ptyxis indisponível. Paleta salva para uso futuro.")
         return
-    keys = run("gsettings", "list-keys", "org.gnome.Ptyxis", capture=True).stdout.splitlines()
-    settings("org.gnome.Ptyxis", {k: v for k, v in c["org.gnome.Ptyxis"].items() if k in keys})
+    keys = schema_keys("org.gnome.Ptyxis")
+    settings("org.gnome.Ptyxis", {k: v for k, v in appearance["org.gnome.Ptyxis"].items() if k in keys})
     if "default-profile-uuid" not in keys:
         return
     uuid = run("gsettings", "get", "org.gnome.Ptyxis", "default-profile-uuid", capture=True).stdout.strip().strip("'")
     if uuid:
         schema = f"org.gnome.Ptyxis.Profile:/org/gnome/Ptyxis/Profiles/{uuid}/"
-        keys = run("gsettings", "list-keys", schema, capture=True, check=False).stdout.splitlines()
-        settings(schema, {k: v for k, v in c["ptyxis-profile"].items() if k in keys})
+        keys = schema_keys(schema, check=False)
+        settings(schema, {k: v for k, v in appearance["ptyxis-profile"].items() if k in keys})
 
 
 def patch_jsonc(text, updates, *, remove_matching=False):
@@ -705,8 +719,7 @@ def reset_desktop():
         snapshot_dconf(path)
 
     managed = {e["uuid"] for e in read_json(CONFIG / "extensions.json")}
-    raw = run("gsettings", "get", "org.gnome.shell", "enabled-extensions", capture=True).stdout.strip()
-    enabled = ast.literal_eval(raw.removeprefix("@as "))
+    enabled = enabled_extensions()
     keep = [uuid for uuid in enabled if uuid not in managed]
     if keep != enabled:
         run("gsettings", "set", "org.gnome.shell", "enabled-extensions", repr(keep))
