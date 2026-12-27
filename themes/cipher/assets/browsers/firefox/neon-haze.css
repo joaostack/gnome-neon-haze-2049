@@ -1,0 +1,24 @@
+/* Cipher Green - Firefox chrome only; no web content styling. */
+:root {
+  --toolbar-bgcolor: #0c1c15 !important;
+  --toolbar-color: #f0faf6 !important;
+  --lwt-accent-color: #091611 !important;
+  --lwt-text-color: #f0faf6 !important;
+  --toolbar-field-background-color: #060e0b !important;
+  --toolbar-field-color: #f0faf6 !important;
+  --toolbar-field-focus-background-color: #11261c !important;
+  --toolbar-field-focus-color: #f0faf6 !important;
+  --toolbar-field-focus-border-color: #65db93 !important;
+  --toolbarbutton-icon-fill: #f0faf6 !important;
+  --toolbarbutton-hover-background: #1b3d2b !important;
+  --toolbarbutton-active-background: #204731 !important;
+  --tab-selected-bgcolor: #11261c !important;
+  --tab-selected-textcolor: #65db93 !important;
+  --panel-background: #0e2018 !important;
+  --panel-color: #f0faf6 !important;
+  --panel-border-color: #1b3d2b !important;
+}
+#navigator-toolbox { background-color: #091611 !important; color: #f0faf6 !important; }
+.tab-background[selected] { background-color: #11261c !important; border-radius: 8px !important; }
+.tabbrowser-tab[selected] .tab-label { color: #65db93 !important; }
+#urlbar-background { border-radius: 8px !important; }

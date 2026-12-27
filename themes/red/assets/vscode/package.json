@@ -1,0 +1,23 @@
+{
+  "name": "red-team",
+  "displayName": "Red Team",
+  "description": "Red Team color theme for VS Code.",
+  "version": "0.0.1",
+  "publisher": "jarvis",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Themes"
+  ],
+  "contributes": {
+    "themes": [
+      {
+        "label": "Red Team",
+        "uiTheme": "vs-dark",
+        "path": "./themes/red-team-color-theme.json"
+      }
+    ]
+  },
+  "license": "MIT"
+}

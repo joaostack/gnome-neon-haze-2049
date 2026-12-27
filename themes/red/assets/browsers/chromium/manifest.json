@@ -1,0 +1,74 @@
+{
+  "manifest_version": 3,
+  "name": "Red Team",
+  "version": "1.0.0",
+  "description": "Red Team for Chromium.",
+  "theme": {
+    "colors": {
+      "frame": [
+        24,
+        15,
+        19
+      ],
+      "frame_inactive": [
+        28,
+        17,
+        21
+      ],
+      "toolbar": [
+        31,
+        18,
+        22
+      ],
+      "tab_text": [
+        255,
+        120,
+        115
+      ],
+      "tab_background_text": [
+        250,
+        244,
+        242
+      ],
+      "bookmark_text": [
+        250,
+        244,
+        242
+      ],
+      "ntp_background": [
+        16,
+        10,
+        12
+      ],
+      "ntp_text": [
+        250,
+        244,
+        242
+      ],
+      "ntp_link": [
+        226,
+        196,
+        183
+      ],
+      "button_background": [
+        43,
+        24,
+        27
+      ],
+      "omnibox_background": [
+        16,
+        10,
+        12
+      ],
+      "omnibox_text": [
+        250,
+        244,
+        242
+      ]
+    },
+    "properties": {
+      "ntp_background_alignment": "center",
+      "ntp_background_repeat": "no-repeat"
+    }
+  }
+}

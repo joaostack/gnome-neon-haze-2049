@@ -1,0 +1,24 @@
+/* Alpine Quiet - Firefox chrome only; no web content styling. */
+:root {
+  --toolbar-bgcolor: #192120 !important;
+  --toolbar-color: #faf9f5 !important;
+  --lwt-accent-color: #151c1b !important;
+  --lwt-text-color: #faf9f5 !important;
+  --toolbar-field-background-color: #0e1212 !important;
+  --toolbar-field-color: #faf9f5 !important;
+  --toolbar-field-focus-background-color: #202a28 !important;
+  --toolbar-field-focus-color: #faf9f5 !important;
+  --toolbar-field-focus-border-color: #96c6b9 !important;
+  --toolbarbutton-icon-fill: #faf9f5 !important;
+  --toolbarbutton-hover-background: #2e3e3a !important;
+  --toolbarbutton-active-background: #354642 !important;
+  --tab-selected-bgcolor: #202a28 !important;
+  --tab-selected-textcolor: #96c6b9 !important;
+  --panel-background: #1c2523 !important;
+  --panel-color: #faf9f5 !important;
+  --panel-border-color: #2e3e3a !important;
+}
+#navigator-toolbox { background-color: #151c1b !important; color: #faf9f5 !important; }
+.tab-background[selected] { background-color: #202a28 !important; border-radius: 8px !important; }
+.tabbrowser-tab[selected] .tab-label { color: #96c6b9 !important; }
+#urlbar-background { border-radius: 8px !important; }

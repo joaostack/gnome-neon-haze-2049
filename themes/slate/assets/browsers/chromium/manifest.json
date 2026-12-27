@@ -1,0 +1,74 @@
+{
+  "manifest_version": 3,
+  "name": "Slate Office",
+  "version": "1.0.0",
+  "description": "Slate Office for Chromium.",
+  "theme": {
+    "colors": {
+      "frame": [
+        22,
+        25,
+        28
+      ],
+      "frame_inactive": [
+        25,
+        28,
+        31
+      ],
+      "toolbar": [
+        27,
+        31,
+        34
+      ],
+      "tab_text": [
+        189,
+        201,
+        214
+      ],
+      "tab_background_text": [
+        248,
+        249,
+        250
+      ],
+      "bookmark_text": [
+        248,
+        249,
+        250
+      ],
+      "ntp_background": [
+        14,
+        16,
+        18
+      ],
+      "ntp_text": [
+        248,
+        249,
+        250
+      ],
+      "ntp_link": [
+        215,
+        220,
+        225
+      ],
+      "button_background": [
+        36,
+        40,
+        43
+      ],
+      "omnibox_background": [
+        14,
+        16,
+        18
+      ],
+      "omnibox_text": [
+        248,
+        249,
+        250
+      ]
+    },
+    "properties": {
+      "ntp_background_alignment": "center",
+      "ntp_background_repeat": "no-repeat"
+    }
+  }
+}

@@ -1,0 +1,24 @@
+/* Trace Copper - Firefox chrome only; no web content styling. */
+:root {
+  --toolbar-bgcolor: #181e28 !important;
+  --toolbar-color: #eef5f9 !important;
+  --lwt-accent-color: #111926 !important;
+  --lwt-text-color: #eef5f9 !important;
+  --toolbar-field-background-color: #0b1019 !important;
+  --toolbar-field-color: #eef5f9 !important;
+  --toolbar-field-focus-background-color: #22252b !important;
+  --toolbar-field-focus-color: #eef5f9 !important;
+  --toolbar-field-focus-border-color: #e2ac68 !important;
+  --toolbarbutton-icon-fill: #eef5f9 !important;
+  --toolbarbutton-hover-background: #3a3633 !important;
+  --toolbarbutton-active-background: #453d36 !important;
+  --tab-selected-bgcolor: #22252b !important;
+  --tab-selected-textcolor: #e2ac68 !important;
+  --panel-background: #1c2029 !important;
+  --panel-color: #eef5f9 !important;
+  --panel-border-color: #3a3633 !important;
+}
+#navigator-toolbox { background-color: #111926 !important; color: #eef5f9 !important; }
+.tab-background[selected] { background-color: #22252b !important; border-radius: 8px !important; }
+.tabbrowser-tab[selected] .tab-label { color: #e2ac68 !important; }
+#urlbar-background { border-radius: 8px !important; }

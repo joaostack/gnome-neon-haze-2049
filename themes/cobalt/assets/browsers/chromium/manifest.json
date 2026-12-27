@@ -1,0 +1,74 @@
+{
+  "manifest_version": 3,
+  "name": "Cobalt Tower",
+  "version": "1.0.0",
+  "description": "Cobalt Tower for Chromium.",
+  "theme": {
+    "colors": {
+      "frame": [
+        16,
+        27,
+        43
+      ],
+      "frame_inactive": [
+        18,
+        30,
+        46
+      ],
+      "toolbar": [
+        20,
+        32,
+        49
+      ],
+      "tab_text": [
+        129,
+        174,
+        226
+      ],
+      "tab_background_text": [
+        244,
+        248,
+        251
+      ],
+      "bookmark_text": [
+        244,
+        248,
+        251
+      ],
+      "ntp_background": [
+        10,
+        18,
+        28
+      ],
+      "ntp_text": [
+        244,
+        248,
+        251
+      ],
+      "ntp_link": [
+        192,
+        218,
+        233
+      ],
+      "button_background": [
+        25,
+        39,
+        58
+      ],
+      "omnibox_background": [
+        10,
+        18,
+        28
+      ],
+      "omnibox_text": [
+        244,
+        248,
+        251
+      ]
+    },
+    "properties": {
+      "ntp_background_alignment": "center",
+      "ntp_background_repeat": "no-repeat"
+    }
+  }
+}

@@ -1,0 +1,24 @@
+/* Cobalt Tower - Firefox chrome only; no web content styling. */
+:root {
+  --toolbar-bgcolor: #142031 !important;
+  --toolbar-color: #f4f8fb !important;
+  --lwt-accent-color: #101b2b !important;
+  --lwt-text-color: #f4f8fb !important;
+  --toolbar-field-background-color: #0a121c !important;
+  --toolbar-field-color: #f4f8fb !important;
+  --toolbar-field-focus-background-color: #19273a !important;
+  --toolbar-field-focus-color: #f4f8fb !important;
+  --toolbar-field-focus-border-color: #81aee2 !important;
+  --toolbarbutton-icon-fill: #f4f8fb !important;
+  --toolbarbutton-hover-background: #26384f !important;
+  --toolbarbutton-active-background: #2c3f58 !important;
+  --tab-selected-bgcolor: #19273a !important;
+  --tab-selected-textcolor: #81aee2 !important;
+  --panel-background: #162234 !important;
+  --panel-color: #f4f8fb !important;
+  --panel-border-color: #26384f !important;
+}
+#navigator-toolbox { background-color: #101b2b !important; color: #f4f8fb !important; }
+.tab-background[selected] { background-color: #19273a !important; border-radius: 8px !important; }
+.tabbrowser-tab[selected] .tab-label { color: #81aee2 !important; }
+#urlbar-background { border-radius: 8px !important; }

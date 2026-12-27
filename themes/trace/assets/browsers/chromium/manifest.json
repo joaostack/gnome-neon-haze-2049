@@ -1,0 +1,74 @@
+{
+  "manifest_version": 3,
+  "name": "Trace Copper",
+  "version": "1.0.0",
+  "description": "Trace Copper for Chromium.",
+  "theme": {
+    "colors": {
+      "frame": [
+        17,
+        25,
+        38
+      ],
+      "frame_inactive": [
+        21,
+        28,
+        39
+      ],
+      "toolbar": [
+        24,
+        30,
+        40
+      ],
+      "tab_text": [
+        226,
+        172,
+        104
+      ],
+      "tab_background_text": [
+        238,
+        245,
+        249
+      ],
+      "bookmark_text": [
+        238,
+        245,
+        249
+      ],
+      "ntp_background": [
+        11,
+        16,
+        25
+      ],
+      "ntp_text": [
+        238,
+        245,
+        249
+      ],
+      "ntp_link": [
+        160,
+        201,
+        220
+      ],
+      "button_background": [
+        34,
+        37,
+        43
+      ],
+      "omnibox_background": [
+        11,
+        16,
+        25
+      ],
+      "omnibox_text": [
+        238,
+        245,
+        249
+      ]
+    },
+    "properties": {
+      "ntp_background_alignment": "center",
+      "ntp_background_repeat": "no-repeat"
+    }
+  }
+}

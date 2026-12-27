@@ -1,0 +1,23 @@
+{
+  "name": "alpine-quiet",
+  "displayName": "Alpine Quiet",
+  "description": "Alpine Quiet color theme for VS Code.",
+  "version": "0.0.1",
+  "publisher": "jarvis",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Themes"
+  ],
+  "contributes": {
+    "themes": [
+      {
+        "label": "Alpine Quiet",
+        "uiTheme": "vs-dark",
+        "path": "./themes/alpine-quiet-color-theme.json"
+      }
+    ]
+  },
+  "license": "MIT"
+}

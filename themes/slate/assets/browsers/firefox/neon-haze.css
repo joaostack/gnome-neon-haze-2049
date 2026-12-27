@@ -1,0 +1,24 @@
+/* Slate Office - Firefox chrome only; no web content styling. */
+:root {
+  --toolbar-bgcolor: #1b1f22 !important;
+  --toolbar-color: #f8f9fa !important;
+  --lwt-accent-color: #16191c !important;
+  --lwt-text-color: #f8f9fa !important;
+  --toolbar-field-background-color: #0e1012 !important;
+  --toolbar-field-color: #f8f9fa !important;
+  --toolbar-field-focus-background-color: #24282b !important;
+  --toolbar-field-focus-color: #f8f9fa !important;
+  --toolbar-field-focus-border-color: #bdc9d6 !important;
+  --toolbarbutton-icon-fill: #f8f9fa !important;
+  --toolbarbutton-hover-background: #373c41 !important;
+  --toolbarbutton-active-background: #3f454a !important;
+  --tab-selected-bgcolor: #24282b !important;
+  --tab-selected-textcolor: #bdc9d6 !important;
+  --panel-background: #1e2225 !important;
+  --panel-color: #f8f9fa !important;
+  --panel-border-color: #373c41 !important;
+}
+#navigator-toolbox { background-color: #16191c !important; color: #f8f9fa !important; }
+.tab-background[selected] { background-color: #24282b !important; border-radius: 8px !important; }
+.tabbrowser-tab[selected] .tab-label { color: #bdc9d6 !important; }
+#urlbar-background { border-radius: 8px !important; }

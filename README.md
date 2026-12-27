@@ -17,7 +17,7 @@ Original desktop concept by **Jarvis (OpenAI)** for **@joaostack**.
 ## Choose a theme
 
 Run `bash install.sh` in a terminal. Press **Enter** or **1** for the original
-Neon Haze Noir. Choose **2–12** for the other themes, **b** for user backups, **0** for cleanup or
+Neon Haze Noir. Choose **2–18** for the other themes, **b** for user backups, **0** for cleanup or
 **q** to quit. The installer shows color swatches in compatible terminals.
 Use `NO_COLOR=1 bash install.sh` to disable colors.
 
@@ -35,8 +35,14 @@ Use `NO_COLOR=1 bash install.sh` to disable colors.
 | 10 | Pacific Crest | Teal | `pacific` |
 | 11 | Lunar Lake | Violet | `lunar` |
 | 12 | Tokyo Bloom | Pink | `tokyo` |
+| 13 | Cipher Green | Green | `cipher` |
+| 14 | Trace Copper | Orange | `trace` |
+| 15 | Red Team | Red | `red` |
+| 16 | Slate Office | Blue | `slate` |
+| 17 | Cobalt Tower | Blue | `cobalt` |
+| 18 | Alpine Quiet | Teal | `alpine` |
 
-All twelve use a 48 px dock, a matching cursor and Papirus-Dark application icons.
+All eighteen use a 48 px dock, a matching cursor and Papirus-Dark application icons.
 They also share a fully transparent top bar with rounded, tinted indicator
 capsules, a blurred dock using Dash to Dock's built-in theme, and 90% Ptyxis
 background opacity. Application blur is limited to Ptyxis, not all windows.
@@ -67,6 +73,20 @@ To update just the classic icon set, run `bash install.sh --theme classic --icon
 | --- | --- |
 | ![Milky Way](themes/lunar/assets/wallpaper.jpg) | ![Tokyo](themes/tokyo/assets/wallpaper.jpg) |
 
+### Security and systems
+
+| Cipher Green | Trace Copper | Red Team |
+| --- | --- | --- |
+| ![Green terminal](themes/cipher/assets/wallpaper.jpg) | ![Copper circuit board](themes/trace/assets/wallpaper.jpg) | ![Red light in darkness](themes/red/assets/wallpaper.jpg) |
+| Phosphor green and mint | Copper and navy | Coral red on near-black |
+
+### Professional
+
+| Slate Office | Cobalt Tower | Alpine Quiet |
+| --- | --- | --- |
+| ![Graphite facade](themes/slate/assets/wallpaper.jpg) | ![City at dusk](themes/cobalt/assets/wallpaper.jpg) | ![Monochrome peaks](themes/alpine/assets/wallpaper.jpg) |
+| Cool gray on graphite | Steel blue and navy | Sage and warm ivory |
+
 Without a terminal the installer defaults to classic. To switch back, rerun
 the installer with the other choice. Reload the unpacked Chromium theme if needed.
 
@@ -80,7 +100,7 @@ bash install.sh --theme matrix --icons-only
 bash install.sh --theme arctic --dev-only
 ```
 
-All twelve themes generate matching Starship, Neovim and Fastfetch colors.
+All eighteen themes generate matching Starship, Neovim and Fastfetch colors.
 Full installs and `--dev-only` install missing Git, Zsh, Starship, eza, Oh My Zsh,
 zsh-autosuggestions and zsh-syntax-highlighting. Neovim and Fastfetch are themed
 without installing their executables. Start Zsh with `exec zsh`. The login shell
@@ -113,7 +133,7 @@ uses the Matrix wallpaper and green accent with the shared logo.
 
 ## Wallpaper gallery
 
-All 17 Unsplash photos are included locally at 3840 × 2160. The desktop screenshot shows the older release.
+All 23 Unsplash photos are included locally at 3840 × 2160. The desktop screenshot shows the older release.
 Press **Enter** for the default, or select another wallpaper from the gallery.
 The **Original** option now selects a neon street scene. Matrix has three
 wallpapers; the other themes keep their dedicated artwork. An explicit
@@ -253,7 +273,7 @@ bash install.sh --uninstall
 
 Type **LIMPAR** in the terminal to proceed. Enter or Ctrl+C cancels at the
 confirmation. Close themed apps first, then sign out and back in afterwards.
-This removes all twelve theme variants from the active desktop. GNOME uses your
+This removes all eighteen theme variants from the active desktop. GNOME uses your
 distribution's defaults for interface, fonts, icons, cursor and wallpaper.
 
 - The cleanup resets selected dconf keys, including bundled extension preferences
@@ -348,3 +368,9 @@ only to original code and configuration, not third-party artwork/fonts.
 | `pacific` | [Polina Kuzovkova](https://unsplash.com/photos/ocean-waves-crashing-on-shore-during-daytime-0-FBo3a8ytU) |
 | `lunar` | [Pascal Debrunner](https://unsplash.com/photos/milky-way-and-mountains-reflected-in-a-serene-lake-HUYPJupBvwE) |
 | `tokyo` | [Jezael Melgoza](https://unsplash.com/photos/people-walking-between-city-building-_noSmX8Kgoo) |
+| `cipher` | [Jake Walker](https://unsplash.com/photos/green-computer-code-on-screen-MPKQiDpMyqU) |
+| `trace` | [Vishnu Mohanan](https://unsplash.com/photos/close-up-of-dark-blue-circuit-board-pfR18JNEMv8) |
+| `red` | [Shivam Baraik](https://unsplash.com/photos/red-and-black-light-on-dark-room-LlabnED2iHY) |
+| `slate` | [Samuel Scalzo](https://unsplash.com/photos/a-black-and-white-photo-of-a-building-xyuYk9oLA8I) |
+| `cobalt` | [cody gallo](https://unsplash.com/photos/city-skyline-across-body-of-water-during-night-time-naT-IzeqwuY) |
+| `alpine` | [Mathias Reding](https://unsplash.com/photos/a-black-and-white-photo-of-a-mountain-range--6uN87kZrdE) |

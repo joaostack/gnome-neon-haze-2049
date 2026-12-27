@@ -1,0 +1,23 @@
+{
+  "name": "slate-office",
+  "displayName": "Slate Office",
+  "description": "Slate Office color theme for VS Code.",
+  "version": "0.0.1",
+  "publisher": "jarvis",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Themes"
+  ],
+  "contributes": {
+    "themes": [
+      {
+        "label": "Slate Office",
+        "uiTheme": "vs-dark",
+        "path": "./themes/slate-office-color-theme.json"
+      }
+    ]
+  },
+  "license": "MIT"
+}

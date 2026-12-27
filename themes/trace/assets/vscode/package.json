@@ -1,0 +1,23 @@
+{
+  "name": "trace-copper",
+  "displayName": "Trace Copper",
+  "description": "Trace Copper color theme for VS Code.",
+  "version": "0.0.1",
+  "publisher": "jarvis",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Themes"
+  ],
+  "contributes": {
+    "themes": [
+      {
+        "label": "Trace Copper",
+        "uiTheme": "vs-dark",
+        "path": "./themes/trace-copper-color-theme.json"
+      }
+    ]
+  },
+  "license": "MIT"
+}

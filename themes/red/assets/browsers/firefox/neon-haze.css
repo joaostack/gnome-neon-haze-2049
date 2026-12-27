@@ -1,0 +1,24 @@
+/* Red Team - Firefox chrome only; no web content styling. */
+:root {
+  --toolbar-bgcolor: #1f1216 !important;
+  --toolbar-color: #faf4f2 !important;
+  --lwt-accent-color: #180f13 !important;
+  --lwt-text-color: #faf4f2 !important;
+  --toolbar-field-background-color: #100a0c !important;
+  --toolbar-field-color: #faf4f2 !important;
+  --toolbar-field-focus-background-color: #2b181b !important;
+  --toolbar-field-focus-color: #faf4f2 !important;
+  --toolbar-field-focus-border-color: #ff7873 !important;
+  --toolbarbutton-icon-fill: #faf4f2 !important;
+  --toolbarbutton-hover-background: #462426 !important;
+  --toolbarbutton-active-background: #51292b !important;
+  --tab-selected-bgcolor: #2b181b !important;
+  --tab-selected-textcolor: #ff7873 !important;
+  --panel-background: #241418 !important;
+  --panel-color: #faf4f2 !important;
+  --panel-border-color: #462426 !important;
+}
+#navigator-toolbox { background-color: #180f13 !important; color: #faf4f2 !important; }
+.tab-background[selected] { background-color: #2b181b !important; border-radius: 8px !important; }
+.tabbrowser-tab[selected] .tab-label { color: #ff7873 !important; }
+#urlbar-background { border-radius: 8px !important; }

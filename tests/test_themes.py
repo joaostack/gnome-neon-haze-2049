@@ -24,12 +24,26 @@ class ThemeTests(unittest.TestCase):
 
     def test_all_options_and_quit(self):
         with patch.object(installer.sys.stdin, "isatty", return_value=True), \
-                patch("builtins.input", side_effect=[*map(str, range(1, 13)), "q"]), patch("builtins.print"):
+                patch("builtins.input", side_effect=[*map(str, range(1, len(installer.THEMES) + 1)), "q"]), patch("builtins.print"):
             for key in installer.THEMES:
                 self.assertEqual(installer.choose_theme(None), key)
             with self.assertRaises(SystemExit) as stop:
                 installer.choose_theme(None)
             self.assertEqual(stop.exception.code, 0)
+
+    def test_technical_and_professional_contrast(self):
+        def luminance(color):
+            channels = [n / 255 for n in bytes.fromhex(color[1:])]
+            linear = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+            return sum(a * b for a, b in zip(linear, (0.2126, 0.7152, 0.0722)))
+
+        for key in ("cipher", "trace", "red", "slate", "cobalt", "alpine"):
+            theme = installer.Theme(key)
+            colors = installer.developer_palette(theme)
+            for role in ("fg", "muted", "amber", "cyan", "red", "green", "blue", "pink"):
+                with self.subTest(theme=key, role=role):
+                    ratio = (luminance(colors[role]) + 0.05) / (luminance(theme.bg) + 0.05)
+                    self.assertGreaterEqual(ratio, 4.5)
 
     def test_color_support(self):
         with patch.object(installer.sys.stdout, "isatty", return_value=True), \
@@ -40,7 +54,8 @@ class ThemeTests(unittest.TestCase):
 
     def test_papirus_variants(self):
         colors = ["orange", "green", "blue", "pink", "violet", "red", "teal",
-                  "orange", "green", "teal", "violet", "pink"]
+                  "orange", "green", "teal", "violet", "pink",
+                  "green", "orange", "red", "blue", "blue", "teal"]
         for key, color in zip(installer.THEMES, colors, strict=True):
             t = installer.Theme(key)
             interface = installer.read_json(t.config / "appearance.json")["org.gnome.desktop.interface"]
@@ -265,7 +280,7 @@ class ThemeTests(unittest.TestCase):
         paths = {installer.Theme(k).wallpaper_source(w).relative_to(ROOT).as_posix()
                  for k in installer.THEMES for w in installer.Theme(k).wallpapers}
         self.assertEqual(paths, {photo["file"] for photo in credits.values()})
-        self.assertEqual(len({photo["photo"] for photo in credits.values()}), 17)
+        self.assertEqual(len({photo["photo"] for photo in credits.values()}), len(paths))
         for photo in credits.values():
             self.assertTrue(photo["source"].startswith("https://unsplash.com/photos/"))
             self.assertTrue(photo["source"].endswith(photo["photo"]))
@@ -290,7 +305,7 @@ class ThemeTests(unittest.TestCase):
                                             setting, run.call_args.args[-1])
                     run.reset_mock()
             images = list((Path(temp) / "neon-haze-2049").glob("*.jpg"))
-            self.assertEqual(len(images), 17)
+            self.assertEqual(len(images), sum(len(installer.Theme(k).wallpapers) for k in installer.THEMES))
             jpg = Path(temp) / "neon-haze-2049/cyberpunk.jpg"
             self.assertEqual(jpg.read_bytes(), (ROOT / "assets/cyberpunk.jpg").read_bytes())
             self.assertEqual(jpg.read_bytes()[:3], b"\xff\xd8\xff")

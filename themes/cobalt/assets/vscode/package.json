@@ -1,0 +1,23 @@
+{
+  "name": "cobalt-tower",
+  "displayName": "Cobalt Tower",
+  "description": "Cobalt Tower color theme for VS Code.",
+  "version": "0.0.1",
+  "publisher": "jarvis",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Themes"
+  ],
+  "contributes": {
+    "themes": [
+      {
+        "label": "Cobalt Tower",
+        "uiTheme": "vs-dark",
+        "path": "./themes/cobalt-tower-color-theme.json"
+      }
+    ]
+  },
+  "license": "MIT"
+}

@@ -50,10 +50,20 @@ THEMES = {
     "pacific": ("Pacific Crest", "Verde-água", "#64dbce", "#ffc889", "#092128", ()),
     "lunar": ("Lunar Lake", "Roxo", "#b7afff", "#ffccba", "#151626", ()),
     "tokyo": ("Tokyo Bloom", "Rosa", "#ff74b9", "#75eaff", "#210f22", ()),
+    "cipher": ("Cipher Green", "Verde", "#65db93", "#ade4cf", "#091611", ()),
+    "trace": ("Trace Copper", "Laranja", "#e2ac68", "#a0c9dc", "#111926", ()),
+    "red": ("Red Team", "Vermelho", "#ff7873", "#e2c4b7", "#180f13", ()),
+    "slate": ("Slate Office", "Azul", "#bdc9d6", "#d7dce1", "#16191c", ()),
+    "cobalt": ("Cobalt Tower", "Azul", "#81aee2", "#c0dae9", "#101b2b", ()),
+    "alpine": ("Alpine Quiet", "Verde-água", "#96c6b9", "#e3ddc7", "#151c1b", ()),
 }
 
 # Reuse the matching Papirus and cursor bundles.
-ICON_SOURCES = {'dune': 'classic', 'mist': 'matrix', 'pacific': 'abyss', 'lunar': 'violet', 'tokyo': 'sakura'}
+ICON_SOURCES = {
+    "dune": "classic", "mist": "matrix", "pacific": "abyss", "lunar": "violet", "tokyo": "sakura",
+    "cipher": "matrix", "trace": "classic", "red": "ember",
+    "slate": "arctic", "cobalt": "arctic", "alpine": "abyss",
+}
 
 
 class Theme:
@@ -628,9 +638,12 @@ def developer_palette(theme):
         return "#" + bytes((a * (100 - percent) + b * percent) // 100
                            for a, b in zip(base, accent)).hex()
 
-    return dict(bg=theme.bg, surface=blend(7), card=blend(19), border=blend(47),
-                fg="#e6ebf0", muted="#9aaabd", amber=theme.accent, cyan=theme.highlight,
-                pink="#e6a1d5", red="#ff788c", green="#a8d7a2", blue="#98c5ff")
+    palette = dict(bg=theme.bg, surface=blend(7), card=blend(19), border=blend(47),
+                   fg="#e6ebf0", muted="#9aaabd", amber=theme.accent, cyan=theme.highlight,
+                   pink="#e6a1d5", red="#ff788c", green="#a8d7a2", blue="#98c5ff")
+    if theme.name in {"cipher", "trace", "red", "slate", "cobalt", "alpine"}:
+        palette.update(pink="#cbb2cc", red="#f18e94", green="#a8cbb1", blue="#9dbce0")
+    return palette
 
 
 def developer_files():

@@ -1,0 +1,74 @@
+{
+  "manifest_version": 3,
+  "name": "Alpine Quiet",
+  "version": "1.0.0",
+  "description": "Alpine Quiet for Chromium.",
+  "theme": {
+    "colors": {
+      "frame": [
+        21,
+        28,
+        27
+      ],
+      "frame_inactive": [
+        23,
+        31,
+        30
+      ],
+      "toolbar": [
+        25,
+        33,
+        32
+      ],
+      "tab_text": [
+        150,
+        198,
+        185
+      ],
+      "tab_background_text": [
+        250,
+        249,
+        245
+      ],
+      "bookmark_text": [
+        250,
+        249,
+        245
+      ],
+      "ntp_background": [
+        14,
+        18,
+        18
+      ],
+      "ntp_text": [
+        250,
+        249,
+        245
+      ],
+      "ntp_link": [
+        227,
+        221,
+        199
+      ],
+      "button_background": [
+        32,
+        42,
+        40
+      ],
+      "omnibox_background": [
+        14,
+        18,
+        18
+      ],
+      "omnibox_text": [
+        250,
+        249,
+        245
+      ]
+    },
+    "properties": {
+      "ntp_background_alignment": "center",
+      "ntp_background_repeat": "no-repeat"
+    }
+  }
+}

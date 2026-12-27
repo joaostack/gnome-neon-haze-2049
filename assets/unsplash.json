@@ -100,5 +100,41 @@
     "source": "https://unsplash.com/photos/people-walking-between-city-building-_noSmX8Kgoo",
     "photo": "_noSmX8Kgoo",
     "file": "themes/tokyo/assets/wallpaper.jpg"
+  },
+  "cipher": {
+    "photographer": "Jake Walker",
+    "source": "https://unsplash.com/photos/green-computer-code-on-screen-MPKQiDpMyqU",
+    "photo": "MPKQiDpMyqU",
+    "file": "themes/cipher/assets/wallpaper.jpg"
+  },
+  "trace": {
+    "photographer": "Vishnu Mohanan",
+    "source": "https://unsplash.com/photos/close-up-of-dark-blue-circuit-board-pfR18JNEMv8",
+    "photo": "pfR18JNEMv8",
+    "file": "themes/trace/assets/wallpaper.jpg"
+  },
+  "red": {
+    "photographer": "Shivam Baraik",
+    "source": "https://unsplash.com/photos/red-and-black-light-on-dark-room-LlabnED2iHY",
+    "photo": "LlabnED2iHY",
+    "file": "themes/red/assets/wallpaper.jpg"
+  },
+  "slate": {
+    "photographer": "Samuel Scalzo",
+    "source": "https://unsplash.com/photos/a-black-and-white-photo-of-a-building-xyuYk9oLA8I",
+    "photo": "xyuYk9oLA8I",
+    "file": "themes/slate/assets/wallpaper.jpg"
+  },
+  "cobalt": {
+    "photographer": "cody gallo",
+    "source": "https://unsplash.com/photos/city-skyline-across-body-of-water-during-night-time-naT-IzeqwuY",
+    "photo": "naT-IzeqwuY",
+    "file": "themes/cobalt/assets/wallpaper.jpg"
+  },
+  "alpine": {
+    "photographer": "Mathias Reding",
+    "source": "https://unsplash.com/photos/a-black-and-white-photo-of-a-mountain-range--6uN87kZrdE",
+    "photo": "-6uN87kZrdE",
+    "file": "themes/alpine/assets/wallpaper.jpg"
   }
 }
