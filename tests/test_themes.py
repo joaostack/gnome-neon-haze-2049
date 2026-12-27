@@ -174,7 +174,7 @@ class ThemeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp, \
                 patch.object(installer, "CONF", Path(temp)), \
                 patch.object(installer, "backup"), \
-                patch.object(installer.shutil, "which", return_value="code"), \
+                patch.object(installer.shutil, "which", side_effect=lambda name: name if name == "code" else None), \
                 patch.object(installer, "run", side_effect=check_archive):
             for key in reversed(installer.THEMES):
                 t = installer.Theme(key)

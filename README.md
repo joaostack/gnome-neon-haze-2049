@@ -109,7 +109,10 @@ Replace `BACKUP_ID` with an exact timestamp from `backup --list`.
 Restore previews all changes and requires typing `RESTORE`. It takes a fresh
 safety snapshot before writing. It restores managed GNOME and extension keys,
 Ptyxis settings and existing saved files for GTK, Rewaita, developer tools,
-VS Code and browsers. Listed files are replaced in full, including any later
+VS Code (native and Flatpak) and browsers. External XDG paths are stored under
+`files-xdg/config`, `files-xdg/data` or `files-xdg/state`; existing home-relative
+backups keep their original layout. Redirected paths are rejected rather than
+followed. Listed files are replaced in full, including any later
 personal edits. Review the list first. Files absent from the snapshot are kept.
 Automatic install backups can be partial. System GDM files, packages, shell
 startup files and extension binaries are outside the restore scope.
@@ -442,16 +445,16 @@ Neither cleanup nor uninstall accepts `--no-backup`.
 A normal install creates a timestamped backup under
 `~/.local/state/neon-haze-2049/backups/` for changed user files and dconf
 settings. Extension configuration is merged; unrelated enabled extensions are
-preserved. Vitals is disabled in favor of Astra. Machine-specific monitor
+preserved. Vitals is disabled only when Astra Monitor is available. Machine-specific monitor
 connectors, mounted storage, browser identities, recent applications and
 credentials are intentionally not exported.
 
 To recover, copy the relevant files back from the backup; apply the saved dconf
 keyfiles to their corresponding dconf paths with `dconf load /path/ < file.ini`.
 Backups contain your local settings: never upload them to a public repository.
-For optional GDM changes, the previous keyfile is kept under `/var/backups/neon-haze-2049/<timestamp>/`
-(if present); remove only the new 90-neon-haze keyfile or restore its backup and
-run sudo dconf update.
+For optional GDM changes, the previous keyfile, logo and wallpaper assets (when present)
+are kept under `/var/backups/neon-haze-2049/<timestamp>/`. Restore the previous keyfile
+and matching assets together, then run `sudo dconf update`.
 
 ```bash
 python3 -m unittest discover -s tests -v

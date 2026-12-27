@@ -30,6 +30,7 @@ DATA = Path(os.environ.get("XDG_DATA_HOME", HOME / ".local/share"))
 CONF = Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config"))
 STATE = Path(os.environ.get("XDG_STATE_HOME", HOME / ".local/state"))
 APP = "io.github.swordpuffin.rewaita"
+VSCODE_FLATPAK = "com.visualstudio.code"
 EGO = "https://extensions.gnome.org"
 USER_THEME = "user-theme@gnome-shell-extensions.gcampax.github.com"
 PANEL_MARKER = ".neon-haze-panel"
@@ -70,31 +71,77 @@ def read_json(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def backup_slot(path, collection="files"):
+    """Keep legacy home paths; namespace explicitly configured external XDG roots."""
+    if path.is_absolute() and path.is_relative_to(HOME):
+        return Path(collection) / path.relative_to(HOME)
+    roots = sorted((("config", CONF), ("data", DATA), ("state", STATE)),
+                   key=lambda item: len(item[1].parts), reverse=True)
+    for name, root in roots:
+        if root.is_absolute() and path.is_relative_to(root):
+            return Path(collection + "-xdg") / name / path.relative_to(root)
+    raise ValueError(f"Path outside managed home/XDG roots: {path}")
+
+
+def require_canonical(path):
+    if not path.is_absolute() or path.resolve() != path:
+        raise ValueError(f"Redirected or relative path: {path}")
+
+
+def require_managed(path, *, file_only=False):
+    backup_slot(path)
+    require_canonical(path)
+    if file_only and path.exists() and not path.is_file():
+        raise ValueError(f"Not a regular file: {path}")
+
+
 def backup(path):
-    """Store only changed files; no browser databases or full home snapshots."""
-    if BACKUP is None or not (path.exists() or path.is_symlink()):
+    """Store only changed files; never follow a redirected destination."""
+    if BACKUP is None:
         return
-    rel = path.relative_to(HOME)
-    target = BACKUP / "files" / rel
-    if target.exists() or target.is_symlink():
+    require_managed(path)
+    require_canonical(BACKUP)
+    if not path.exists():
+        return
+    target = BACKUP / backup_slot(path)
+    require_canonical(target)
+    if target.exists():
         return
     target.parent.mkdir(parents=True, exist_ok=True)
-    if path.is_dir() and not path.is_symlink():
+    require_canonical(target)
+    if path.is_dir():
         shutil.copytree(path, target, symlinks=True)
     else:
         shutil.copy2(path, target, follow_symlinks=False)
 
 
-def put(src, dest):
-    backup(dest)
+def replace_file(dest, populate, *, preserve_mode=False):
+    """Write beside the destination and replace atomically without following links."""
+    require_managed(dest, file_only=True)
     dest.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(src, dest)
+    require_managed(dest, file_only=True)
+    with tempfile.NamedTemporaryFile(dir=dest.parent, prefix=".neon-", delete=False) as stream:
+        tmp = Path(stream.name)
+    try:
+        populate(tmp)
+        require_managed(dest, file_only=True)
+        if preserve_mode and dest.exists():
+            tmp.chmod(dest.stat().st_mode & 0o777)
+        os.replace(tmp, dest)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def put(src, dest):
+    require_managed(dest, file_only=True)
+    backup(dest)
+    replace_file(dest, lambda tmp: shutil.copy2(src, tmp))
 
 
 def write(dest, content):
+    require_managed(dest, file_only=True)
     backup(dest)
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_text(content, encoding="utf-8")
+    replace_file(dest, lambda tmp: tmp.write_text(content, encoding="utf-8"), preserve_mode=True)
 
 
 def load_dconf(path, contents):
@@ -105,7 +152,9 @@ def load_dconf(path, contents):
 def snapshot_dconf(path):
     if BACKUP is None:
         return
+    require_canonical(BACKUP)
     target = BACKUP / "dconf" / (path.strip("/").replace("/", "_") + ".ini")
+    require_canonical(target)
     target.parent.mkdir(parents=True, exist_ok=True)
     if not target.exists():
         target.write_text(run("dconf", "dump", path, capture=True).stdout)
@@ -202,6 +251,7 @@ def install_icon_dir(source, icons):
     if dest.exists() or dest.is_symlink():
         # The temporary extraction directory is discarded on exit.
         old = (source.parent / "previous" if BACKUP is None else BACKUP / "replaced-icons") / source.name
+        require_canonical(old)
         old.parent.mkdir(parents=True, exist_ok=True)
         shutil.move(str(dest), str(old))
     source.rename(dest)
@@ -209,6 +259,7 @@ def install_icon_dir(source, icons):
 
 def install_icons(theme, *, provision=True):
     icons = DATA / "icons"
+    require_managed(icons)
     icons.mkdir(parents=True, exist_ok=True)
     interface = read_json(theme.config / "appearance.json")["org.gnome.desktop.interface"]
     variant = ast.literal_eval(interface["icon-theme"])
@@ -273,14 +324,16 @@ def install_rewaita(theme):
         # Global read-only access to six CSS files, not whole config directories.
         for name in ("global", APP, "io.github.gillesdegottex.FMIT"):
             f = DATA / "flatpak/overrides" / name
+            require_managed(f, file_only=True)
             backup(f)
         ro, rw = [], []
         for ver in ("3", "4"):
             for name in GTK_FILES:
                 target = CONF / f"gtk-{ver}.0" / name
+                require_managed(target, file_only=True)
                 backup(target)
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.touch(exist_ok=True)
+                if not target.exists():
+                    write(target, "")
                 path = f"xdg-config/gtk-{ver}.0/{name}"
                 ro.append("--filesystem=" + path + ":ro")
                 rw.append("--filesystem=" + path + ":rw")
@@ -299,6 +352,7 @@ def apply_rewaita(theme):
     appdata = HOME / ".var/app" / APP / "data"
     prefs = appdata / "prefs.json"
     preset = appdata / f"dark/{theme.label}.css"
+    require_managed(prefs, file_only=True)
     put(theme.assets / f"rewaita/{theme.label}.css", preset)
     current = read_json(prefs) if prefs.exists() else {}
     current.update(read_json(theme.assets / "rewaita/prefs.json"))
@@ -325,7 +379,7 @@ def apply_rewaita(theme):
     run("flatpak", "run", *env, *("--nofilesystem=" + p for p in browser_paths),
         "--nofilesystem=~/.local/share/themes", APP, f"--theme={theme.slug}")
     # Some versions rewrite default preferences while starting the CLI.
-    prefs.write_text(json.dumps(current, indent=2) + "\n", encoding="utf-8")
+    write(prefs, json.dumps(current, indent=2) + "\n")
     validate_rewaita(theme)
 
 
@@ -384,8 +438,9 @@ def install_extension(uuid, major):
             if (not isinstance(versions, list) or major not in versions
                     or meta.get("uuid") != uuid or "extension.js" not in archive.namelist()):
                 raise RuntimeError(f"Incompatible extension archive: {uuid}")
-        run("gnome-extensions", "install", str(file))
         marker = STATE / "neon-haze-2049/installed-extensions" / uuid
+        require_managed(marker, file_only=True)
+        run("gnome-extensions", "install", str(file))
         marker.parent.mkdir(parents=True, exist_ok=True)
         marker.touch()
 
@@ -409,14 +464,20 @@ def install_extensions(theme, style="capsules"):
         }
     for entry in wanted:
         uuid = entry["uuid"]
-        exists = any((base / uuid / "metadata.json").is_file() for base in
-                     (DATA / "gnome-shell/extensions", system))
+        metadata = next((base / uuid / "metadata.json" for base in
+                         (DATA / "gnome-shell/extensions", system)
+                         if (base / uuid / "metadata.json").is_file()), None)
         if uuid in ubuntu and (system / ubuntu[uuid] / "metadata.json").is_file():
             print("  Keeping Ubuntu extension:", ubuntu[uuid])
             continue
         try:
-            if not exists:
+            if metadata is None:
                 install_extension(uuid, major)
+            else:
+                installed = read_json(metadata)
+                versions = installed.get("shell-version") if isinstance(installed, dict) else None
+                if not isinstance(versions, list) or major not in versions or installed.get("uuid") != uuid:
+                    raise RuntimeError("Existing extension is incompatible; keeping it unchanged.")
         except (urllib.error.URLError, TimeoutError, RuntimeError, ValueError, zipfile.BadZipFile,
                 subprocess.CalledProcessError, FileNotFoundError, KeyError) as error:
             print(f"  Skipped extension ({uuid}): {error}")
@@ -433,7 +494,10 @@ def install_extensions(theme, style="capsules"):
         print("  User Themes unavailable. Keeping panel blur.")
     # Merge enabled extensions; do not remove unrelated entries.
     existing = enabled_extensions()
-    result = list(dict.fromkeys([x for x in existing if x != "Vitals@CoreCoding.com"] + enabled))
+    # Keep the user's working monitor unless Astra was successfully available.
+    if "monitor@astraext.github.io" in enabled:
+        existing = [x for x in existing if x != "Vitals@CoreCoding.com"]
+    result = list(dict.fromkeys(existing + enabled))
     run("gsettings", "set", "org.gnome.shell", "enabled-extensions", repr(result))
     run("gsettings", "set", "org.gnome.shell", "disable-user-extensions", "false")
     print("GNOME extensions installed/configured. Log out/in to load newly installed extensions.")
@@ -492,8 +556,10 @@ def configure_shell(remove=False):
             r"(?ms)^# >>> Neon Haze 2049 >>>\n.*?^# <<< Neon Haze 2049 <<<\n?", "", text))
         return
     shell_setup.install()
-    if not rc.is_relative_to(HOME) or rc.resolve() != rc or (rc.exists() and not rc.is_file()):
-        print("Skipped redirected path:", rc)
+    try:
+        require_managed(rc, file_only=True)
+    except ValueError:
+        print("Skipped redirected or unmanaged path:", rc)
         return
     old = rc.read_text() if rc.exists() else ""
     if "# >>> Neon Haze 2049 >>>" in old:
@@ -501,10 +567,7 @@ def configure_shell(remove=False):
     block = (ASSETS / "developer/shell.zsh").read_text()
     content = old + ("\n" if old and not old.endswith("\n") else "") + block
     run("zsh", "-fn", input=content)
-    backup(rc)
-    rc.parent.mkdir(parents=True, exist_ok=True)
-    with rc.open("a", encoding="utf-8") as stream:
-        stream.write(content[len(old):])
+    write(rc, content)
 
 
 def configure_developer(theme=None):
@@ -515,8 +578,11 @@ def configure_developer(theme=None):
         managed = state / "installed"
         if theme is None and not managed.exists():
             continue
-        if not path.is_relative_to(HOME) or path.resolve() != path or (path.exists() and not path.is_file()):
-            print("Skipped redirected path:", path)
+        try:
+            for candidate in (path, saved, managed):
+                require_managed(candidate, file_only=True)
+        except ValueError:
+            print("Skipped redirected or unmanaged path:", path)
             continue
         if managed.exists():
             if not path.is_file() or path.read_bytes() != managed.read_bytes():
@@ -528,36 +594,59 @@ def configure_developer(theme=None):
         if theme is None:
             archive_theme_file(path)
             if saved.exists():
-                shutil.copy2(saved, path)
+                replace_file(path, lambda tmp: shutil.copy2(saved, tmp))
             archive_theme_file(state)
             continue
         state.mkdir(parents=True, exist_ok=True, mode=0o700)
-        if BACKUP is not None and not managed.exists() and path.exists():
-            shutil.copy2(path, saved)
+        if BACKUP is not None and not managed.exists() and not saved.exists() and path.exists():
+            replace_file(saved, lambda tmp: shutil.copy2(path, tmp))
         layout = saved if saved.exists() else path
         original = layout.read_text(encoding="utf-8") if layout.exists() else ""
         content = render_developer(theme, name, original)
         write(path, content)
-        managed.write_text(content, encoding="utf-8")
+        replace_file(managed, lambda tmp: tmp.write_text(content, encoding="utf-8"), preserve_mode=True)
+
+
+def vscode_settings_files():
+    yield CONF / "Code/User/settings.json"
+    yield HOME / ".var/app" / VSCODE_FLATPAK / "config/Code/User/settings.json"
+
+
+def vscode_installations():
+    native, flatpak = vscode_settings_files()
+    if shutil.which("code"):
+        yield ("code",), native, None
+    if (shutil.which("flatpak") and
+            run("flatpak", "info", VSCODE_FLATPAK, check=False, capture=True).returncode == 0):
+        # The app's own cache is visible inside its sandbox without a new override.
+        cache = HOME / ".var/app" / VSCODE_FLATPAK / "cache"
+        yield ("flatpak", "run", VSCODE_FLATPAK), flatpak, cache
 
 
 def configure_vscode(theme, *, reuse=False):
-    if not shutil.which("code"):
+    installations = list(vscode_installations())
+    if not installations:
         print("VS Code not installed; theme sources are in assets/vscode.")
         return
-    if not reuse or "jarvis." + theme.slug not in run("code", "--list-extensions", capture=True).stdout.splitlines():
-        install_vsix(theme)
-    manifest = CONF / "Code/User/settings.json"
-    text = manifest.read_text() if manifest.exists() else "{}\n"
     changes = {"workbench.colorTheme": theme.label,
                "editor.fontFamily": "'JetBrainsMono Nerd Font', monospace",
                "terminal.integrated.fontFamily": "'JetBrainsMono Nerd Font', monospace"}
-    write(manifest, patch_jsonc(text, changes))
+    for command, manifest, cache in installations:
+        require_managed(manifest, file_only=True)
+        text = manifest.read_text() if manifest.exists() else "{}\n"
+        updated = patch_jsonc(text, changes)
+        if not reuse or "jarvis." + theme.slug not in run(*command, "--list-extensions", capture=True).stdout.lower().splitlines():
+            install_vsix(theme, command=command, cache=cache)
+        if updated != text:
+            write(manifest, updated)
 
 
-def install_vsix(theme):
+def install_vsix(theme, *, command=("code",), cache=None):
     # Install a real VSIX through the supported CLI, not a copied cache.
-    with tempfile.TemporaryDirectory() as temp:
+    if cache is not None:
+        require_managed(cache)
+        cache.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=cache) as temp:
         vsix = Path(temp) / f"{theme.slug}.vsix"
         with zipfile.ZipFile(vsix, "w", zipfile.ZIP_DEFLATED) as archive:
             archive.write(theme.assets / "vscode/extension.vsixmanifest", "extension.vsixmanifest")
@@ -570,7 +659,7 @@ def install_vsix(theme):
                 '</Types>')
             for part in ("package.json", "README.md", f"themes/{theme.slug}-color-theme.json"):
                 archive.write(theme.assets / "vscode" / part, "extension/" + part)
-        run("code", "--install-extension", str(vsix))
+        run(*command, "--install-extension", str(vsix))
 
 
 def firefox_profiles():
@@ -579,15 +668,19 @@ def firefox_profiles():
              HOME/".var/app/org.mozilla.firefox/.mozilla/firefox"]
     for root in dict.fromkeys(roots):
         ini = root / "profiles.ini"
-        if not ini.is_file(): continue
+        if not ini.is_file() or root.resolve() != root or ini.resolve() != ini:
+            continue
         cfg = configparser.ConfigParser(interpolation=None)
         cfg.read(ini)
         for section in cfg.sections():
-            if not section.startswith("Profile") or not cfg.has_option(section,"Path"): continue
+            if not section.startswith("Profile") or not cfg.has_option(section, "Path"):
+                continue
             # Avoid absolute or escaping profiles; only modify ordinary local profile dirs.
-            if cfg.get(section, "IsRelative", fallback="0") != "1": continue
-            profile = (root / cfg.get(section, "Path")).resolve()
-            if not profile.is_relative_to(root.resolve()) or not profile.is_dir(): continue
+            if cfg.get(section, "IsRelative", fallback="0") != "1":
+                continue
+            profile = root / cfg.get(section, "Path")
+            if profile.resolve() != profile or not profile.is_relative_to(root) or not profile.is_dir():
+                continue
             yield profile
 
 
@@ -659,10 +752,17 @@ def configure_gdm(theme, wallpaper):
         print("GDM does not use the gdm dconf database. Skipping.")
         return
     target = "/etc/dconf/db/gdm.d/90-neon-haze"
-    if BACKUP is not None and Path(target).exists():
-        dest = "/var/backups/neon-haze-2049/" + STAMP
-        run("sudo", "mkdir", "-p", dest)
-        run("sudo", "cp", "-a", target, dest + "/")
+    # A prior keyfile can point at the same wallpaper/logo filenames we overwrite.
+    previous = [Path(target), *(Path("/usr/local/share/neon-haze-2049") / name
+                                for name in ("wallpaper.png", "wallpaper.jpg", "gdm-logo.png"))]
+    for path in previous:
+        require_canonical(path)
+    if BACKUP is not None:
+        existing = [str(path) for path in previous if path.exists() and not path.is_symlink()]
+        if existing:
+            dest = "/var/backups/neon-haze-2049/" + STAMP
+            run("sudo", "mkdir", "-p", dest)
+            run("sudo", "cp", "-a", *existing, dest + "/")
     run("sudo", "install", "-D", "-m", "0644", str(ASSETS/"gdm-logo.png"),
         "/usr/local/share/neon-haze-2049/gdm-logo.png")
     wallpaper_target = f"/usr/local/share/neon-haze-2049/wallpaper{wallpaper.suffix}"
@@ -724,16 +824,24 @@ def archive_theme_file(path):
     """Move only known paths to this uninstall's backup, never follow a link."""
     if not path.exists() or path.is_symlink():
         return
-    if not path.is_relative_to(HOME) or path.resolve() != path.absolute():
-        print("Skipped redirected path:", path)
+    try:
+        require_managed(path)
+        require_canonical(BACKUP)
+        dest = BACKUP / backup_slot(path, "removed")
+        require_canonical(dest)
+    except ValueError:
+        print("Skipped redirected or unmanaged path:", path)
         return
-    dest = BACKUP / "removed" / path.relative_to(HOME)
     dest.parent.mkdir(parents=True, exist_ok=True)
     shutil.move(str(path), str(dest))
 
 
 def edit_theme_file(path, transform):
-    if not path.is_file() or path.resolve() != path.absolute() or not path.is_relative_to(HOME):
+    if not path.is_file():
+        return
+    try:
+        require_managed(path, file_only=True)
+    except ValueError:
         return
     old = path.read_text(encoding="utf-8")
     new = transform(old)
@@ -880,6 +988,7 @@ def uninstall(dry_run, *, prompt=None):
     if answer != "UNINSTALL":
         print("Cancelled.")
         return
+    require_canonical(BACKUP)
     BACKUP.mkdir(mode=0o700, parents=True)
     reset_desktop()
     clean_gtk()
@@ -899,13 +1008,14 @@ def clean_vscode():
     fonts = {"'JetBrainsMono Nerd Font', monospace"}
     managed = {"workbench.colorTheme": {Theme(k).label for k in THEMES},
                "editor.fontFamily": fonts, "terminal.integrated.fontFamily": fonts}
-    edit_theme_file(CONF / "Code/User/settings.json",
-                    lambda text: patch_jsonc(text, managed, remove_matching=True) if text.strip() else text)
-    if shutil.which("code"):
-        installed = run("code", "--list-extensions", check=False, capture=True)
+    for manifest in vscode_settings_files():
+        edit_theme_file(manifest,
+                        lambda text: patch_jsonc(text, managed, remove_matching=True) if text.strip() else text)
+    for command, _, _ in vscode_installations():
+        installed = run(*command, "--list-extensions", check=False, capture=True)
         for name in (f"jarvis.{Theme(k).slug}" for k in THEMES):
             if name in installed.stdout.lower().splitlines():
-                result = run("code", "--uninstall-extension", name, check=False)
+                result = run(*command, "--uninstall-extension", name, check=False)
                 if result.returncode:
                     print("Could not uninstall VS Code theme:", name)
 
@@ -982,6 +1092,7 @@ def _execute(theme, choice, mode, dry_run, gdm, skip_browsers, style):
     if (not partial or mode == "icons") and not hasattr(tarfile, "data_filter"):
         raise SystemExit("Upgrade Python 3 to extract icons safely.")
     if BACKUP is not None:
+        require_canonical(BACKUP)
         BACKUP.mkdir(mode=0o700, parents=True)
     if mode == "dev" or not partial:
         step("Setting up Zsh, Oh My Zsh, plugins, Starship and eza", configure_shell)

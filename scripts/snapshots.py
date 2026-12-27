@@ -24,7 +24,7 @@ def entries(state):
 
 def files():
     yield from app.developer_files().values()
-    yield app.CONF / "Code/User/settings.json"
+    yield from app.vscode_settings_files()
     yield app.HOME / ".var/app" / app.APP / "data/prefs.json"
     yield app.DATA / "neon-haze-2049/chromium/manifest.json"
     for profile in app.firefox_profiles():
@@ -59,8 +59,11 @@ def scopes():
 
 
 def safe(path):
-    return (path.is_relative_to(app.HOME) and path.resolve() == path
-            and (not path.exists() or path.is_file()))
+    try:
+        app.require_managed(path, file_only=True)
+        return True
+    except ValueError:
+        return False
 
 
 def create():
@@ -106,12 +109,15 @@ def restore(identifier, dry_run, *, prompt=None):
     folder = available[identifier]
     copies = []
     for target in files():
-        if not target.is_relative_to(app.HOME):
+        try:
+            src = folder / app.backup_slot(target)
+        except ValueError:
             continue
-        src = folder / "files" / target.relative_to(app.HOME)
+        # Validate the source even with a redirected parent or dangling link.
+        app.require_canonical(src)
         if not src.exists():
             continue
-        if not safe(src) or not safe(target):
+        if not src.is_file() or not safe(target):
             raise ValueError(f"Redirected or invalid file: {target}")
         if not target.exists() or src.read_bytes() != target.read_bytes():
             copies.append((src, target))
@@ -141,7 +147,7 @@ def restore(identifier, dry_run, *, prompt=None):
                     saved = marker.with_name("original")
                     original = saved.read_text() if safe(saved) and saved.is_file() else ""
                     if app.render_developer(app.Theme(theme), name, original) == target.read_text():
-                        marker.write_bytes(target.read_bytes())
+                        app.replace_file(marker, lambda tmp: tmp.write_bytes(target.read_bytes()), preserve_mode=True)
                         break
     for key, value in changes:
         if value is None:

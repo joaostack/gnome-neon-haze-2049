@@ -77,6 +77,7 @@ def apply(theme, parts, choice="default", *, dry_run=False, no_backup=False, sty
         if no_backup:
             app.BACKUP = None
         else:
+            app.require_canonical(app.BACKUP)
             app.BACKUP.mkdir(mode=0o700, parents=True)
             print("Backup:", app.BACKUP)
         actions = {

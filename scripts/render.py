@@ -19,7 +19,8 @@ def patch_jsonc(text, updates, *, remove_matching=False):
             depth += 1
         elif s in ("}","]"):
             depth -= 1
-            if depth == 0 and s == "}": close = token.start()
+            if depth == 0 and s == "}":
+                close = token.start()
         elif depth == 1 and s.startswith('"') and i+2 < len(tokens) and tokens[i+1].group() == ":":
             key = decoder.decode(s)
             if key in updates:
@@ -35,7 +36,8 @@ def patch_jsonc(text, updates, *, remove_matching=False):
                     raise ValueError(f"Existing {key} is not a string")
                 changes.append((value.start(), value.end(), json.dumps(updates[key])))
                 seen.add(key)
-    if close is None: raise ValueError("Expected JSONC object")
+    if close is None:
+        raise ValueError("Expected JSONC object")
     missing = {k:v for k,v in updates.items() if k not in seen}
     if missing and not remove_matching:
         prior = [m for m in tokens if m.end() <= close]
