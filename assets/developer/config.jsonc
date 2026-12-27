@@ -1,0 +1,20 @@
+{
+  "logo": {
+    "type": "data",
+    "source": "$1◈  @LABEL@\n$3──────────────────\n$2    ░▒▓██▓▒░\n$1   ▒████████▒\n$1   ░▓██████▓░\n$2 ▄▆▄  ▄ ▥  ▄ ▄▆\n$2 ███ ▓█ ║ ██ ██\n$2▄███▄██▄║▄██▄██▄\n$3════════════════\n$1NEON HAZE $2/ 2049",
+    "color": {"1": "@ACCENT@", "2": "@HIGHLIGHT@", "3": "@MUTED@"},
+    "padding": {"right": 4}
+  },
+  "display": {
+    "separator": "  │  ",
+    "color": {"keys": "@HIGHLIGHT@", "separator": "@MUTED@", "output": "@FG@"}
+  },
+  "modules": [
+    {"type": "custom", "format": "◈ 01 / SYSTEM", "outputColor": "@ACCENT@"},
+    "os", "kernel", "packages", "uptime", "break",
+    {"type": "custom", "format": "◈ 02 / SESSION", "outputColor": "@ACCENT@"},
+    "de", "wm", "shell", "terminal", "display", "break",
+    {"type": "custom", "format": "◈ 03 / HARDWARE", "outputColor": "@ACCENT@"},
+    "cpu", "gpu", "memory", {"type": "disk", "folders": "/"}
+  ]
+}

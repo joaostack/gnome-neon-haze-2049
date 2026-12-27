@@ -63,7 +63,32 @@ bash install.sh --theme matrix --dry-run
 bash install.sh --theme matrix
 # Update only icons and cursor on an existing desktop
 bash install.sh --theme matrix --icons-only
+# Set up the shell and apply developer themes without changing GNOME
+bash install.sh --theme arctic --dev-only
 ```
+
+All seven themes generate matching Starship, Neovim and Fastfetch colors.
+Full installs and `--dev-only` install missing Git, Zsh, Starship, eza, Oh My Zsh,
+zsh-autosuggestions and zsh-syntax-highlighting. Neovim and Fastfetch are themed
+without installing their executables. Start Zsh with `exec zsh`. The login shell
+is unchanged. Cleanup removes the marked .zshrc block and keeps installed software.
+
+The shell setup supports apt, dnf, pacman, zypper, apk and xbps-install.
+On other Linux distributions, provide Git and Zsh first. If Starship or eza
+is unavailable, the installer checks the official GitHub release's SHA-256
+before installing in `~/.local/bin`. This requires a compatible Linux build.
+The full GNOME setup still targets Fedora, Ubuntu, Debian and Arch families.
+Open a new terminal, run `fastfetch` or restart Neovim to see the changes.
+Neovim uses `colors/neon-haze.lua` and a startup hook under `after/plugin`.
+Your init.lua stays intact. Set `vim.g.neon_haze_transparent` to true or false
+to override automatic transparency.
+
+The installer uses `STARSHIP_CONFIG` or the default `starship.toml`, and
+`fastfetch/config.jsonc` under the XDG config directory. It recolors existing
+Neon Haze layouts and installs a default layout for other configurations.
+The first originals are saved under `$XDG_STATE_HOME/neon-haze-2049/developer`
+(default `~/.local/state/neon-haze-2049/developer`). Uninstall restores them.
+Locally edited files are left untouched on subsequent runs and uninstall.
 
 **Matrix Black** uses a matte graphite desktop, green digital rain, a
 48 px dock, a transparent panel with dark indicator capsules, green Astra Monitor indicators, Papirus-Dark icons with green folders,

@@ -1,0 +1,42 @@
+# Neon Haze 2049 · @LABEL@
+palette = "neon_haze"
+add_newline = false
+command_timeout = 650
+format = """
+[╭─](muted) [◈ @BADGE@](bold amber) $username$hostname$directory$git_branch$git_state$git_status$fill$python$nodejs$golang$rust$dotnet$docker_context$cmd_duration$time$line_break[╰─](muted) $character"""
+
+[palettes.neon_haze]
+@PALETTE@
+
+[directory]
+style = "bold cyan"
+format = "[$path$read_only]($style) "
+truncation_length = 3
+truncate_to_repo = false
+truncation_symbol = "…/"
+
+[git_branch]
+style = "bold amber"
+format = "[$symbol$branch]($style) "
+truncation_length = 28
+
+[git_status]
+style = "pink"
+
+[fill]
+symbol = " "
+
+[cmd_duration]
+style = "muted"
+min_time = 750
+
+[time]
+disabled = false
+time_format = "%H:%M"
+style = "amber"
+format = "[$time]($style)"
+
+[character]
+success_symbol = "[❯](bold amber)"
+error_symbol = "[❯](bold red)"
+vimcmd_symbol = "[❮](bold cyan)"

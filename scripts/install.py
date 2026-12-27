@@ -607,6 +607,118 @@ def patch_jsonc(text, updates, *, remove_matching=False):
     return text
 
 
+def developer_palette(theme):
+    def blend(percent):
+        base = bytes.fromhex(theme.bg[1:])
+        accent = bytes.fromhex(theme.accent[1:])
+        return "#" + bytes((a * (100 - percent) + b * percent) // 100
+                           for a, b in zip(base, accent)).hex()
+
+    return dict(bg=theme.bg, surface=blend(7), card=blend(19), border=blend(47),
+                fg="#e6ebf0", muted="#9aaabd", amber=theme.accent, cyan=theme.highlight,
+                pink="#e6a1d5", red="#ff788c", green="#a8d7a2", blue="#98c5ff")
+
+
+def developer_files():
+    return {
+        "config.jsonc": CONF / "fastfetch/config.jsonc",
+        "starship.toml": Path(os.environ.get("STARSHIP_CONFIG") or CONF / "starship.toml").expanduser(),
+        "neon-haze.lua": CONF / "nvim/colors/neon-haze.lua",
+        "activate.lua": CONF / "nvim/after/plugin/neon-haze.lua",
+    }
+
+
+def render_developer(theme, name, original):
+    source = (ASSETS / "developer" / name).read_text(encoding="utf-8")
+    colors = developer_palette(theme)
+    if name == "config.jsonc":
+        if original.startswith("// NEON HAZE 2049") and "$2NOIR" in original:
+            # Recolor both JSON colors and the RGB escapes in the custom footer.
+            classic = developer_palette(Theme("classic"))
+            classic.update(muted="#647186", pink="#db96cc", red="#ef6b81")
+            def rgb(value):
+                return ";".join(map(str, bytes.fromhex(value[1:])))
+            source = original
+            for key, old in classic.items():
+                source = source.replace(old, colors[key]).replace("38;2;" + rgb(old), "38;2;" + rgb(colors[key]))
+            badge = "NOIR" if theme.name == "classic" else theme.name.upper()
+            return source.replace("$2NOIR  $3//  $4ONLINE    ", f"$2{badge:<6} $3// $4ONLINE    ").replace(
+                "NEON HAZE / 2049", theme.label.upper() + " / 2049")
+        return (source.replace("@LABEL@", theme.label.upper()).replace("@ACCENT@", theme.accent)
+                .replace("@HIGHLIGHT@", theme.highlight).replace("@MUTED@", colors["muted"])
+                .replace("@FG@", colors["fg"]))
+    if name == "starship.toml":
+        palette = "\n".join(f'{key} = "{value}"' for key, value in colors.items())
+        # Keep existing Neon Haze layouts, including custom modules and timeouts.
+        section = r"(?ms)^\[palettes\.neon_haze\][^\n]*\n.*?(?=^\[|\Z)"
+        if re.search(r'(?m)^palette\s*=\s*["\']neon_haze["\']', original) and re.search(section, original):
+            def recolor(match):
+                def replace(item):
+                    key = item[1]
+                    return f'{key} = "{colors[key]}"' if key in colors else item[0]
+                return re.sub(r'(?m)^(\w+)\s*=\s*["\']#[0-9a-fA-F]{6}["\']', replace, match[0])
+            return re.sub(section, recolor, original).replace("◈ NEON]", "◈ " + theme.label.split()[0].upper() + "]")
+        source = source.replace("@BADGE@", theme.label.split()[0].upper())
+    else:
+        palette = "\n".join(f'  {key} = "{value}",' for key, value in colors.items())
+    return source.replace("@LABEL@", theme.label).replace("@PALETTE@", palette)
+
+
+def configure_shell(remove=False):
+    rc = Path(os.environ.get("ZDOTDIR") or HOME) / ".zshrc"
+    if remove:
+        edit_theme_file(rc, lambda text: re.sub(
+            r"(?ms)^# >>> Neon Haze 2049 >>>\n.*?^# <<< Neon Haze 2049 <<<\n?", "", text))
+        return
+    run(sys.executable, str(ROOT / "scripts/shell_setup.py"))
+    if not rc.is_relative_to(HOME) or rc.resolve() != rc or (rc.exists() and not rc.is_file()):
+        print("Skipped redirected path:", rc)
+        return
+    old = rc.read_text() if rc.exists() else ""
+    if "# >>> Neon Haze 2049 >>>" in old:
+        return
+    block = (ASSETS / "developer/shell.zsh").read_text()
+    content = old + ("\n" if old and not old.endswith("\n") else "") + block
+    run("zsh", "-fn", input=content)
+    backup(rc)
+    rc.parent.mkdir(parents=True, exist_ok=True)
+    with rc.open("a", encoding="utf-8") as stream:
+        stream.write(content[len(old):])
+
+
+def configure_developer(theme=None):
+    """Keep the first original across switches and never discard later edits."""
+    for name, path in developer_files().items():
+        state = STATE / "neon-haze-2049/developer" / name
+        saved = state / "original"
+        managed = state / "installed"
+        if theme is None and not managed.exists():
+            continue
+        if not path.is_relative_to(HOME) or path.resolve() != path or (path.exists() and not path.is_file()):
+            print("Skipped redirected path:", path)
+            continue
+        if managed.exists():
+            if not path.is_file() or path.read_bytes() != managed.read_bytes():
+                print("Preserving local changes:", path)
+                continue
+        elif path.exists() and name.endswith(".lua"):
+            print("Preserving existing Neovim file:", path)
+            continue
+        if theme is None:
+            archive_theme_file(path)
+            if saved.exists():
+                shutil.copy2(saved, path)
+            archive_theme_file(state)
+            continue
+        state.mkdir(parents=True, exist_ok=True, mode=0o700)
+        if not managed.exists() and path.exists():
+            shutil.copy2(path, saved)
+        original = saved.read_text(encoding="utf-8") if saved.exists() else ""
+        content = render_developer(theme, name, original)
+        write(path, content)
+        managed.write_text(content, encoding="utf-8")
+
+
 def configure_vscode(theme):
     if not shutil.which("code"):
         print("VS Code not installed; theme sources are in assets/vscode.")
@@ -889,7 +1001,7 @@ def clean_gdm():
 def uninstall(dry_run):
     print("Restaurar GNOME padrão: aparência, fontes, ícones, cursor, fundo e Ptyxis.")
     print("Desativar extensões do pacote e arquivar as instaladas pelo script com registro.")
-    print("Limpar temas GTK, Firefox, Chromium e VS Code. Preferências pessoais fora do tema serão mantidas.")
+    print("Limpar temas GTK, Firefox, Chromium, Starship, Fastfetch, Neovim e VS Code. Preferências pessoais fora do tema serão mantidas.")
     print("GDM: remover a configuração do pacote se presente (sudo). Aplicativos serão mantidos.")
     print("Backup:", BACKUP)
     if dry_run:
@@ -910,6 +1022,8 @@ def uninstall(dry_run):
     reset_desktop()
     clean_gtk()
     clean_assets()
+    configure_developer()
+    configure_shell(remove=True)
     try:
         clean_vscode()
     except ValueError as error:
@@ -941,12 +1055,15 @@ def main():
     mode.add_argument("--uninstall", action="store_true", help="back up installed themes and restore GNOME defaults")
     mode.add_argument("--wallpaper-only", action="store_true", help="only change the desktop wallpaper")
     p.add_argument("--wallpaper", help="default, classic: monsoon/eclipse/original, matrix: relay/signal")
+    mode.add_argument("--dev-only", action="store_true", help="set up shell tools and theme Starship, Fastfetch and Neovim")
     mode.add_argument("--icons-only", action="store_true", help="install only icons and cursor")
     mode.add_argument("--browsers-only", action="store_true", help="only install browser themes")
     p.add_argument("--skip-browsers", action="store_true")
     p.add_argument("--gdm", action="store_true", help="opt in to supported GDM appearance settings")
     p.add_argument("--theme", choices=tuple(THEMES), help="select a theme without the menu")
     args = p.parse_args()
+    if args.dev_only and (args.gdm or args.skip_browsers or args.wallpaper):
+        p.error("--dev-only only accepts --theme and --dry-run")
     if args.browsers_only and (args.gdm or args.skip_browsers):
         p.error("--browsers-only cannot be combined with --gdm or --skip-browsers")
     if (args.icons_only or args.wallpaper_only) and args.skip_browsers:
@@ -957,7 +1074,7 @@ def main():
         p.error("--wallpaper-only cannot be combined with --gdm")
     if args.wallpaper and (args.icons_only or args.browsers_only):
         p.error("--wallpaper requires desktop installation or --wallpaper-only")
-    partial = args.wallpaper_only or args.icons_only or args.browsers_only
+    partial = args.dev_only or args.wallpaper_only or args.icons_only or args.browsers_only
     install_flags = partial or args.gdm or args.skip_browsers or args.wallpaper is not None
     if args.uninstall and (args.theme or install_flags):
         p.error("--uninstall only accepts --dry-run")
@@ -966,18 +1083,19 @@ def main():
         uninstall(args.dry_run)
         return
     theme = Theme(selected)
-    if not (args.icons_only or args.browsers_only):
+    if not (args.dev_only or args.icons_only or args.browsers_only):
         try:
             choice = choose_wallpaper(theme, args.wallpaper, not args.theme and sys.stdin.isatty())
         except ValueError as error:
             p.error(str(error))
         print("  Fundo ·", theme.wallpaper_label(choice))
-    plan = ("Só papel de parede" if args.wallpaper_only else
+    plan = ("Starship, Fastfetch e Neovim" if args.dev_only else
+            "Só papel de parede" if args.wallpaper_only else
             "Ícones Papirus-Dark e cursor" if args.icons_only else
             "Navegadores" if args.browsers_only else "Instalação completa")
     print(colored(f"  ◆ {theme.label}  /  {plan}", theme.accent, True))
     if not partial:
-        print("  GNOME · GTK · Flatpak · Ptyxis · VS Code" +
+        print("  GNOME · GTK · Flatpak · Ptyxis · VS Code · Starship · Fastfetch · Neovim" +
               ("" if args.skip_browsers else " · Navegadores"))
     def step(title, action, *params):
         print(colored("  ▸ ", theme.accent) + title, flush=True)
@@ -985,6 +1103,8 @@ def main():
 
     if not partial or args.icons_only:
         print("  Pacotes ·", detect_manager() or "distribuição não reconhecida")
+    if args.dev_only or not partial:
+        print("  Zsh · Oh My Zsh · plugins · Starship · eza")
     if args.dry_run:
         print("No changes made. GDM:", "opt-in" if args.gdm and not args.browsers_only else "skipped")
         return
@@ -995,7 +1115,11 @@ def main():
     if (not partial or args.icons_only) and not hasattr(tarfile, "data_filter"):
         raise SystemExit("Atualize o Python 3 para extrair os ícones com segurança.")
     BACKUP.mkdir(parents=True)
-    if args.wallpaper_only:
+    if args.dev_only or not partial:
+        step("Preparando Zsh, Oh My Zsh, plugins, Starship e eza", configure_shell)
+    if args.dev_only:
+        step("Configurando Starship, Fastfetch e Neovim", configure_developer, theme)
+    elif args.wallpaper_only:
         step("Aplicando fundo", apply_wallpaper, install_wallpaper(theme, choice))
     elif args.icons_only:
         step("Instalando Papirus-Dark e cursor", install_icons, theme)
@@ -1010,6 +1134,7 @@ def main():
         step("Aplicando aparência do GNOME", apply_appearance, wallpaper, theme)
         step("Configurando extensões", install_extensions, theme)
         step("Configurando VS Code", configure_vscode, theme)
+        step("Configurando Starship, Fastfetch e Neovim", configure_developer, theme)
         if not args.skip_browsers:
             step("Configurando navegadores", configure_browsers, theme)
         if args.gdm:
