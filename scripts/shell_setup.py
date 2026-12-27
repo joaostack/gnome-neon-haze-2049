@@ -2,13 +2,13 @@
 import hashlib
 import json
 import os
-from pathlib import Path
 import platform
 import shutil
 import subprocess
 import tarfile
 import tempfile
 import urllib.request
+from pathlib import Path
 
 MANAGERS = {
     "apt-get": ("install", "-y", "--no-remove"),

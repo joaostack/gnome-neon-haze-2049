@@ -1,0 +1,83 @@
+"""Apply selected local presets without provisioning packages or extensions."""
+import ast
+import os
+import shutil
+
+from scripts import install as app
+
+PARTS = {
+    "desktop": "GNOME, papel de parede, ícones e Ptyxis",
+    "panel": "Painel, dock, Astra Monitor e blur",
+    "gtk": "GTK e Rewaita",
+    "dev": "Starship, Fastfetch e Neovim",
+    "code": "VS Code",
+    "browsers": "Firefox e Chromium",
+}
+
+
+def desktop(theme, choice):
+    interface = app.read_json(theme.config / "appearance.json")["org.gnome.desktop.interface"]
+    folders = [app.DATA / "icons" / ast.literal_eval(interface[k]) for k in ("icon-theme", "cursor-theme")]
+    if not all((folder / "index.theme").is_file() for folder in folders):
+        app.install_icons(theme, provision=False)
+    app.install_palette(theme)
+    app.apply_appearance(app.install_wallpaper(theme, choice), theme)
+
+
+def panel(theme):
+    # Only apply per-theme overrides. Do not re-enable extensions or reset other preferences.
+    for name in ("astra-monitor", "blur-my-shell", "dash-to-dock"):
+        file = theme.config / "extensions" / (name + ".ini")
+        app.load_dconf(f"/org/gnome/shell/extensions/{name}/", file.read_text())
+    if app.USER_THEME in app.enabled_extensions():
+        app.install_panel_theme(theme)
+    else:
+        print("User Themes desativado. Mantido o tema atual do painel.")
+
+
+def apply(theme, parts, choice="default", *, dry_run=False, no_backup=False):
+    if not parts or not set(parts) <= PARTS.keys():
+        raise ValueError("Seleção de componentes inválida.")
+    if choice not in theme.wallpapers or (choice != "default" and "desktop" not in parts):
+        raise ValueError("Fundo indisponível para esta seleção.")
+    print("Troca local ·", theme.label)
+    for name, description in PARTS.items():
+        if name in parts:
+            print("  ▸", description)
+    if "desktop" in parts:
+        print("Fundo:", theme.wallpaper_label(choice))
+    if no_backup:
+        print("Sem backup. Configurações anteriores podem ser perdidas.")
+    if dry_run:
+        print("Nenhuma alteração aplicada.")
+        return
+    if os.geteuid() == 0:
+        raise ValueError("Execute como usuário normal.")
+    if set(parts) & {"desktop", "panel", "gtk"}:
+        app.check_desktop()
+    if "desktop" in parts and not app.papirus_available():
+        raise ValueError("Papirus ausente. Execute neon install primeiro.")
+    if "gtk" in parts and (not shutil.which("flatpak") or
+                           app.run("flatpak", "info", app.APP, check=False, capture=True).returncode):
+        raise ValueError("Rewaita ausente. Execute neon install ou exclua gtk com --only.")
+    previous = app.BACKUP
+    try:
+        if no_backup:
+            app.BACKUP = None
+        else:
+            app.BACKUP.mkdir(mode=0o700, parents=True)
+            print("Backup:", app.BACKUP)
+        actions = {
+            "desktop": lambda: desktop(theme, choice),
+            "panel": lambda: panel(theme),
+            "gtk": lambda: app.apply_rewaita(theme),
+            "dev": lambda: app.configure_developer(theme),
+            "code": lambda: app.configure_vscode(theme, reuse=True),
+            "browsers": lambda: app.configure_browsers(theme),
+        }
+        for name, action in actions.items():
+            if name in parts:
+                action()
+        print("Tema aplicado. Reabra os aplicativos afetados.")
+    finally:
+        app.BACKUP = previous

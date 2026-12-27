@@ -7,7 +7,6 @@ import datetime
 import json
 import os
 import platform
-from pathlib import Path
 import re
 import shutil
 import subprocess
@@ -18,10 +17,18 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
+from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-ASSETS = ROOT / "assets"
-CONFIG = ROOT / "config"
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from scripts.catalog import ASSETS, CONFIG, ICON_SOURCES, ROOT, THEMES, Theme
+from scripts.render import (
+    developer_palette,  # noqa: F401 - public installer API
+    patch_jsonc,
+    render_developer,
+)
+
 HOME = Path.home()
 DATA = Path(os.environ.get("XDG_DATA_HOME", HOME / ".local/share"))
 CONF = Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config"))
@@ -33,69 +40,6 @@ PANEL_MARKER = ".neon-haze-panel"
 GTK_FILES = ("gtk.css", "rewaita.css", "gtk-persistant.css")
 STAMP = datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
 BACKUP = STATE / "neon-haze-2049" / "backups" / STAMP
-
-
-# Menu order also determines the default for an unattended install.
-THEMES = {
-    # label, folder color, accent, highlight, background, extra wallpapers
-    "classic": ("Neon Haze Noir", "Laranja", "#ffb86c", "#77dde0", "#10151d", ("monsoon", "eclipse", "original")),
-    "matrix": ("Matrix Black", "Verde", "#50fa90", "#47e1b1", "#0b0e0c", ("relay", "signal")),
-    "arctic": ("Arctic Pulse", "Azul", "#74caff", "#bdefff", "#0b1625", ()),
-    "sakura": ("Sakura Dusk", "Rosa", "#ff91bd", "#ffd5dc", "#21131e", ()),
-    "violet": ("Violet Orbit", "Roxo", "#ba98ff", "#80efff", "#17132a", ()),
-    "ember": ("Ember Core", "Vermelho", "#ff646a", "#ffba81", "#200f14", ()),
-    "abyss": ("Abyss Tide", "Verde-água", "#44e2cf", "#a0ffdc", "#081d20", ()),
-    "dune": ("Dune Afterglow", "Laranja", "#ffab72", "#ffdec0", "#241514", ()),
-    "mist": ("Mist Grove", "Verde", "#a1c697", "#d7e5cb", "#111c18", ()),
-    "pacific": ("Pacific Crest", "Verde-água", "#64dbce", "#ffc889", "#092128", ()),
-    "lunar": ("Lunar Lake", "Roxo", "#b7afff", "#ffccba", "#151626", ()),
-    "tokyo": ("Tokyo Bloom", "Rosa", "#ff74b9", "#75eaff", "#210f22", ()),
-    "cipher": ("Cipher Green", "Verde", "#65db93", "#ade4cf", "#091611", ()),
-    "trace": ("Trace Copper", "Laranja", "#e2ac68", "#a0c9dc", "#111926", ()),
-    "red": ("Red Team", "Vermelho", "#ff7873", "#e2c4b7", "#180f13", ()),
-    "slate": ("Slate Office", "Azul", "#bdc9d6", "#d7dce1", "#16191c", ()),
-    "cobalt": ("Cobalt Tower", "Azul", "#81aee2", "#c0dae9", "#101b2b", ()),
-    "alpine": ("Alpine Quiet", "Verde-água", "#96c6b9", "#e3ddc7", "#151c1b", ()),
-    "walnut": ("Walnut Studio", "Laranja", "#d6ae82", "#eee0c8", "#201914", ()),
-    "harbor": ("Harbor Blue", "Azul", "#8db6cd", "#c6e4e7", "#0c1a23", ()),
-    "oxford": ("Oxford Ink", "Vermelho", "#d29599", "#e2cba1", "#1c1519", ()),
-    "shoji": ("Shoji Moss", "Verde", "#a1c5a9", "#dfdec1", "#101c19", ()),
-    "span": ("Span Silver", "Roxo", "#b9b5d0", "#e2dfe8", "#1b1b24", ()),
-}
-
-# Reuse the matching Papirus and cursor bundles.
-ICON_SOURCES = {
-    "dune": "classic", "mist": "matrix", "pacific": "abyss", "lunar": "violet", "tokyo": "sakura",
-    "cipher": "matrix", "trace": "classic", "red": "ember",
-    "slate": "arctic", "cobalt": "arctic", "alpine": "abyss",
-    "walnut": "classic", "harbor": "arctic", "oxford": "ember",
-    "shoji": "matrix", "span": "violet",
-}
-
-
-class Theme:
-    def __init__(self, name):
-        self.name = name
-        self.root = ROOT if name == "classic" else ROOT / "themes" / name
-        self.assets = self.root / "assets"
-        self.config = self.root / "config"
-        self.label, self.color, self.accent, self.highlight, self.bg, extra = THEMES[name]
-        self.slug = self.label.lower().replace(" ", "-")
-        self.palette = "NeonHaze-Noir" if name == "classic" else self.label.replace(" ", "-")
-        self.wallpapers = ("default", *extra)
-        self.default_file = "cyberpunk.jpg" if name == "classic" else f"{name}.jpg"
-
-    def wallpaper_source(self, choice):
-        if choice == "default":
-            return self.assets / ("cyberpunk.jpg" if self.name == "classic" else "wallpaper.jpg")
-        if choice == "original" and self.name == "classic":
-            return self.assets / "wallpaper.jpg"
-        return self.assets / "wallpapers" / f"{choice}.jpg"
-
-    def wallpaper_label(self, choice):
-        if choice == "default":
-            return "Cyberpunk" if self.name == "classic" else "Original"
-        return choice.title()
 
 
 def colored(text, color, bold=False):
@@ -268,9 +212,9 @@ def install_packages(icons_only=False):
     packages = [] if icons_only else ["flatpak", "fontconfig", *PACKAGES[manager]]
     if icons_only or not papirus_available():
         packages.append("papirus-icon-theme")
-    if manager == "apt-get" and not icons_only:
-        if run("apt-cache", "show", "ptyxis", check=False, capture=True).returncode == 0:
-            packages.append("ptyxis")
+    if (manager == "apt-get" and not icons_only and
+            run("apt-cache", "show", "ptyxis", check=False, capture=True).returncode == 0):
+        packages.append("ptyxis")
     missing = [name for name in packages if not package_installed(manager, name)]
     if missing:
         print("  ▸", manager, "·", ", ".join(missing), flush=True)
@@ -320,7 +264,7 @@ def install_icon_dir(source, icons):
     source.rename(dest)
 
 
-def install_icons(theme):
+def install_icons(theme, *, provision=True):
     icons = DATA / "icons"
     icons.mkdir(parents=True, exist_ok=True)
     interface = read_json(theme.config / "appearance.json")["org.gnome.desktop.interface"]
@@ -340,7 +284,8 @@ def install_icons(theme):
         dest = icons / variant
         if (dest.exists() or dest.is_symlink()) and not (dest / "index.theme").is_file():
             raise SystemExit(f"Variante incompleta preservada em {dest}")
-        ensure_papirus()
+        if provision:
+            ensure_papirus()
         if not dest.exists():
             install_icon_dir(source, icons)
         install_icon_dir(Path(temp) / cursor, icons)
@@ -359,6 +304,10 @@ def install_assets(theme):
         for font in folder.iterdir():
             put(font, DATA / "fonts" / ("NeonHaze-2049-" + folder.name) / font.name)
     run("fc-cache", "-f")
+    install_palette(theme)
+
+
+def install_palette(theme):
     put(theme.assets / f"ptyxis/{theme.palette}.palette",
         DATA / f"org.gnome.Ptyxis/palettes/{theme.palette}.palette")
 
@@ -397,6 +346,13 @@ def install_rewaita(theme):
         if run("flatpak", "info", "io.github.gillesdegottex.FMIT", check=False, capture=True).returncode == 0:
             run("flatpak", "override", "--user", "--env=QT_STYLE_OVERRIDE=Adwaita-Dark",
                 "io.github.gillesdegottex.FMIT")
+    apply_rewaita(theme)
+
+
+def apply_rewaita(theme):
+    for version in ("3", "4"):
+        for name in GTK_FILES:
+            backup(CONF / f"gtk-{version}.0" / name)
     appdata = HOME / ".var/app" / APP / "data"
     prefs = appdata / "prefs.json"
     preset = appdata / f"dark/{theme.label}.css"
@@ -489,9 +445,9 @@ def install_extension(uuid, major):
     info = extension_info(uuid, major)
     with tempfile.TemporaryDirectory() as temp:
         file = Path(temp) / "extension.zip"
-        with urllib.request.urlopen(EGO + info["download_url"], timeout=60) as response:
-            with file.open("wb") as out:
-                shutil.copyfileobj(response, out)
+        with (urllib.request.urlopen(EGO + info["download_url"], timeout=60) as response,
+              file.open("wb") as out):
+            shutil.copyfileobj(response, out)
         with zipfile.ZipFile(file) as archive:
             meta = json.loads(archive.read("metadata.json"))
             versions = meta.get("shell-version") if isinstance(meta, dict) else None
@@ -590,70 +546,6 @@ def configure_ptyxis(appearance):
         settings(schema, {k: v for k, v in appearance["ptyxis-profile"].items() if k in keys})
 
 
-def patch_jsonc(text, updates, *, remove_matching=False):
-    """Replace root-level string settings without stripping existing comments."""
-    decoder = json.JSONDecoder()
-    # JSONC token scanner: quoted strings, comments, punctuation and scalar tokens.
-    scanner = re.compile(r'//[^\n]*|/\*[\s\S]*?\*/|"(?:\\.|[^"\\])*"|[{}\[\]:,]|[^\s{}\[\]:,]+')
-    tokens = list(scanner.finditer(text))
-    depth, changes, seen, close = 0, [], set(), None
-    tokens = [m for m in tokens if not m.group().startswith(("//", "/*"))]
-    for i, token in enumerate(tokens):
-        s = token.group()
-        if s in ("{","["):
-            depth += 1
-        elif s in ("}","]"):
-            depth -= 1
-            if depth == 0 and s == "}": close = token.start()
-        elif depth == 1 and s.startswith('"') and i+2 < len(tokens) and tokens[i+1].group() == ":":
-            key = decoder.decode(s)
-            if key in updates:
-                value = tokens[i+2]
-                if remove_matching:
-                    if value.group().startswith('"') and decoder.decode(value.group()) in updates[key]:
-                        end = value.end()
-                        if i+3 < len(tokens) and tokens[i+3].group() == ",":
-                            changes.append((tokens[i+3].start(), tokens[i+3].end(), ""))
-                        changes.append((token.start(), end, ""))
-                    continue
-                if not value.group().startswith('"'):
-                    raise ValueError(f"Existing {key} is not a string")
-                changes.append((value.start(), value.end(), json.dumps(updates[key])))
-                seen.add(key)
-    if close is None: raise ValueError("Expected JSONC object")
-    missing = {k:v for k,v in updates.items() if k not in seen}
-    if missing and not remove_matching:
-        prior = [m for m in tokens if m.end() <= close]
-        comma = "" if prior[-1].group() in ("{", ",") else ","
-        block = comma + "\n" + ",\n".join("  "+json.dumps(k)+": "+json.dumps(v) for k,v in missing.items()) + "\n"
-        changes.append((close, close, block))
-    for a,b,value in sorted(changes, reverse=True):
-        text = text[:a] + value + text[b:]
-    if remove_matching and changes:
-        # The last removed property may leave a comma after an earlier property.
-        remaining = [m for m in scanner.finditer(text) if not m.group().startswith(("//", "/*"))]
-        if len(remaining) > 1 and remaining[-2].group() == ",":
-            comma = remaining[-2]
-            text = text[:comma.start()] + text[comma.end():]
-    return text
-
-
-def developer_palette(theme):
-    def blend(percent):
-        base = bytes.fromhex(theme.bg[1:])
-        accent = bytes.fromhex(theme.accent[1:])
-        return "#" + bytes((a * (100 - percent) + b * percent) // 100
-                           for a, b in zip(base, accent)).hex()
-
-    palette = dict(bg=theme.bg, surface=blend(7), card=blend(19), border=blend(47),
-                   fg="#e6ebf0", muted="#9aaabd", amber=theme.accent, cyan=theme.highlight,
-                   pink="#e6a1d5", red="#ff788c", green="#a8d7a2", blue="#98c5ff")
-    if theme.name in {"cipher", "trace", "red", "slate", "cobalt", "alpine",
-                      "walnut", "harbor", "oxford", "shoji", "span"}:
-        palette.update(pink="#cbb2cc", red="#f18e94", green="#a8cbb1", blue="#9dbce0")
-    return palette
-
-
 def developer_files():
     return {
         "config.jsonc": CONF / "fastfetch/config.jsonc",
@@ -661,48 +553,6 @@ def developer_files():
         "neon-haze.lua": CONF / "nvim/colors/neon-haze.lua",
         "activate.lua": CONF / "nvim/after/plugin/neon-haze.lua",
     }
-
-
-def render_developer(theme, name, original):
-    source = (ASSETS / "developer" / name).read_text(encoding="utf-8")
-    colors = developer_palette(theme)
-    if name == "config.jsonc":
-        if original.startswith("// NEON HAZE 2049") and "$4ONLINE" in original:
-            # Without snapshots, the current file may already use a different preset.
-            badge = re.search(r"\$2([A-Z]+) +\$3//", original)
-            previous = badge[1].lower() if badge else "noir"
-            old_theme = Theme(previous if previous in THEMES else "classic")
-            previous_colors = developer_palette(old_theme)
-            if "$3//  $4ONLINE" in original:
-                previous_colors.update(muted="#647186", pink="#db96cc", red="#ef6b81")
-
-            def rgb(value):
-                return ";".join(map(str, bytes.fromhex(value[1:])))
-
-            for key, old in previous_colors.items():
-                original = original.replace(old, colors[key]).replace("38;2;" + rgb(old), "38;2;" + rgb(colors[key]))
-            label = "NOIR" if theme.name == "classic" else theme.name.upper()
-            source = re.sub(r"\$2[A-Z]+ +\$3// +\$4ONLINE", f"$2{label:<6} $3// $4ONLINE", original)
-            return re.sub(r"(?:NEON HAZE|" + re.escape(old_theme.label.upper()) + r") / 2049",
-                          theme.label.upper() + " / 2049", source)
-        return (source.replace("@LABEL@", theme.label.upper()).replace("@ACCENT@", theme.accent)
-                .replace("@HIGHLIGHT@", theme.highlight).replace("@MUTED@", colors["muted"])
-                .replace("@FG@", colors["fg"]))
-    if name == "starship.toml":
-        palette = "\n".join(f'{key} = "{value}"' for key, value in colors.items())
-        # Keep existing Neon Haze layouts, including custom modules and timeouts.
-        section = r"(?ms)^\[palettes\.neon_haze\][^\n]*\n.*?(?=^\[|\Z)"
-        if re.search(r'(?m)^palette\s*=\s*["\']neon_haze["\']', original) and re.search(section, original):
-            def recolor(match):
-                def replace(item):
-                    key = item[1]
-                    return f'{key} = "{colors[key]}"' if key in colors else item[0]
-                return re.sub(r'(?m)^(\w+)\s*=\s*["\']#[0-9a-fA-F]{6}["\']', replace, match[0])
-            return re.sub(r"◈ [A-Z]+\]", "◈ " + theme.label.split()[0].upper() + "]", re.sub(section, recolor, original), count=1)
-        source = source.replace("@BADGE@", theme.label.split()[0].upper())
-    else:
-        palette = "\n".join(f'  {key} = "{value}",' for key, value in colors.items())
-    return source.replace("@LABEL@", theme.label).replace("@PALETTE@", palette)
 
 
 def configure_shell(remove=False):
@@ -761,10 +611,21 @@ def configure_developer(theme=None):
         managed.write_text(content, encoding="utf-8")
 
 
-def configure_vscode(theme):
+def configure_vscode(theme, *, reuse=False):
     if not shutil.which("code"):
         print("VS Code not installed; theme sources are in assets/vscode.")
         return
+    if not reuse or "jarvis." + theme.slug not in run("code", "--list-extensions", capture=True).stdout.splitlines():
+        install_vsix(theme)
+    manifest = CONF / "Code/User/settings.json"
+    text = manifest.read_text() if manifest.exists() else "{}\n"
+    changes = {"workbench.colorTheme": theme.label,
+               "editor.fontFamily": "'JetBrainsMono Nerd Font', monospace",
+               "terminal.integrated.fontFamily": "'JetBrainsMono Nerd Font', monospace"}
+    write(manifest, patch_jsonc(text, changes))
+
+
+def install_vsix(theme):
     # Install a real VSIX through the supported CLI, not a copied cache.
     with tempfile.TemporaryDirectory() as temp:
         vsix = Path(temp) / f"{theme.slug}.vsix"
@@ -780,12 +641,6 @@ def configure_vscode(theme):
             for part in ("package.json", "README.md", f"themes/{theme.slug}-color-theme.json"):
                 archive.write(theme.assets / "vscode" / part, "extension/" + part)
         run("code", "--install-extension", str(vsix))
-    manifest = CONF / "Code/User/settings.json"
-    text = manifest.read_text() if manifest.exists() else "{}\n"
-    changes = {"workbench.colorTheme": theme.label,
-               "editor.fontFamily": "'JetBrainsMono Nerd Font', monospace",
-               "terminal.integrated.fontFamily": "'JetBrainsMono Nerd Font', monospace"}
-    write(manifest, patch_jsonc(text, changes))
 
 
 def firefox_profiles():
@@ -974,7 +829,7 @@ def clean_gtk():
             current["dark-theme"] = "default"
             edit_theme_file(prefs, lambda _: json.dumps(current, indent=2) + "\n")
     for name in ("global", APP, "io.github.gillesdegottex.FMIT"):
-        edit_theme_file(DATA / "flatpak/overrides" / name, lambda s: clean_overrides(s, name))
+        edit_theme_file(DATA / "flatpak/overrides" / name, lambda s, item=name: clean_overrides(s, item))
 
 
 def clean_assets():
@@ -1095,11 +950,11 @@ def clean_vscode():
 
 def clean_backups(dry_run):
     root = STATE / "neon-haze-2049/backups"
-    if not root.is_absolute() or root.resolve() != root:
-        raise SystemExit(f"Caminho de backup redirecionado: {root}")
-    targets = sorted(path for path in root.glob("*")
-                     if re.fullmatch(r"[0-9]{8}-[0-9]{6}-[0-9]{6}", path.name)
-                     and not path.is_symlink() and path.is_dir() and not path.is_mount())
+    from scripts.snapshots import entries
+    try:
+        targets = entries(STATE)
+    except ValueError as error:
+        raise SystemExit(str(error)) from error
     print(f"{len(targets)} backup(s) em {root}")
     for path in targets:
         print("  ", path.name)
@@ -1120,16 +975,16 @@ def clean_backups(dry_run):
     print(f"{len(targets)} backup(s) removido(s).")
 
 
-def main():
+def main(argv=None):
     global BACKUP
     previous = BACKUP
     try:
-        run_cli()
+        run_cli(argv)
     finally:
         BACKUP = previous
 
 
-def run_cli():
+def run_cli(argv=None):
     global BACKUP
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--dry-run", action="store_true", help="describe changes without writing")
@@ -1145,7 +1000,7 @@ def run_cli():
     p.add_argument("--skip-browsers", action="store_true")
     p.add_argument("--gdm", action="store_true", help="opt in to supported GDM appearance settings")
     p.add_argument("--theme", choices=tuple(THEMES), help="select a theme without the menu")
-    args = p.parse_args()
+    args = p.parse_args(argv)
     if args.dev_only and (args.gdm or args.skip_browsers or args.wallpaper):
         p.error("--dev-only only accepts --theme, --no-backup and --dry-run")
     if args.browsers_only and (args.gdm or args.skip_browsers):

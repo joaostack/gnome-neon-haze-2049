@@ -1,0 +1,1 @@
+"""Neon Haze desktop manager."""

@@ -14,6 +14,65 @@ Original desktop concept by **Jarvis (OpenAI)** for **@joaostack**.
 
 </div>
 
+## Neon CLI
+
+Run `./neon` from the checkout for the keyboard picker. For the short command
+on your PATH, run `mkdir -p ~/.local/bin` and
+`ln -s "$PWD/neon" ~/.local/bin/neon` once from the repository root.
+The original `bash install.sh` entry point and its flags remain available.
+
+```bash
+./neon themes
+./neon doctor
+./neon preview oxford
+./neon install oxford --dry-run
+./neon install oxford
+./neon apply harbor
+./neon customize slate --only panel dev
+./neon wallpaper matrix --wallpaper signal
+./neon backup
+./neon backup --list
+./neon restore BACKUP_ID --dry-run
+./neon restore BACKUP_ID
+./neon backup --clean --dry-run
+./neon update --dry-run
+./neon uninstall --dry-run
+```
+
+Use `install` for initial setup. The `apply` command reuses installed packages,
+fonts and extensions, leaves GDM alone and loads local theme assets. It may
+install the bundled VS Code theme if missing. Choose components with
+`--only desktop panel gtk dev code browsers` or use `customize` interactively.
+For example, `./neon apply trace --only dev` only updates Starship, Fastfetch
+and Neovim, without installing shell tools. Run `doctor` to check dependencies
+and wallpaper files. It returns a nonzero exit status for missing prerequisites.
+Use `update` on a clean main branch to pull from origin with fast-forward only.
+
+The CLI uses standard Python by default. With ImageMagick available, `preview`
+draws the wallpaper in a color terminal. Add `--open` to open the full photo.
+For the optional Rich table and Textual picker, install into a virtual environment.
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements-tui.txt
+./neon tui
+```
+
+Use arrows to select a theme, Enter to focus the apply button, then Enter to
+confirm. Escape or q exits. Without Textual a numbered menu asks for confirmation.
+
+### Restore scope
+
+Replace `BACKUP_ID` with an exact timestamp from `backup --list`.
+Restore previews all changes and requires typing `RESTAURAR`. It takes a fresh
+safety snapshot before writing. It restores managed GNOME and extension keys,
+Ptyxis settings and existing saved files for GTK, Rewaita, developer tools,
+VS Code and browsers. Listed files are replaced in full, including any later
+personal edits. Review the list first. Files absent from the snapshot are kept.
+Automatic install backups can be partial. System GDM files, packages, shell
+startup files and extension binaries are outside the restore scope.
+
 ## Choose a theme
 
 Run `bash install.sh` in a terminal. Press **Enter** or **1** for the original
@@ -270,8 +329,17 @@ config/
   extensions.json
   extensions/  portable extension preferences (dconf keyfiles)
   gdm/         opt-in greeter configuration
+neon            CLI launcher
 scripts/
-  install.py
+  cli.py        command routing and diagnostics
+  picker.py     interactive selection with a plain terminal fallback
+  tui.py        optional Textual picker
+  catalog.py    presets and wallpaper paths
+  render.py     editor and terminal configuration
+  quick.py      local theme switching
+  snapshots.py  scoped backup and restore
+  install.py    installation and cleanup
+  shell_setup.py
 tests/
   test_install.py
 install.sh
