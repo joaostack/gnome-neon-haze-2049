@@ -72,8 +72,18 @@ def clone_missing(repo, target, entry):
 
 
 def install():
+    if os.geteuid() == 0:
+        raise SystemExit("Run as a normal user.")
     bindir = Path.home() / ".local/bin"
-    os.environ["PATH"] = str(bindir) + os.pathsep + os.environ["PATH"]
+    previous = os.environ["PATH"]
+    try:
+        os.environ["PATH"] = str(bindir) + os.pathsep + previous
+        _install(bindir)
+    finally:
+        os.environ["PATH"] = previous
+
+
+def _install(bindir):
     manager = next((name for name in MANAGERS if shutil.which(name)), None) if shutil.which("sudo") else None
     missing = [cmd for cmd in ("git", "zsh") if not shutil.which(cmd)]
     if missing:
@@ -94,9 +104,3 @@ def install():
         entry = plugin + ".plugin.zsh"
         if not (root / "plugins" / plugin / entry).is_file():
             clone_missing("zsh-users/" + plugin, custom / "plugins" / plugin, entry)
-
-
-if __name__ == "__main__":
-    if os.geteuid() == 0:
-        raise SystemExit("Run as a normal user.")
-    install()

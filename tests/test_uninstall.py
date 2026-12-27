@@ -21,9 +21,9 @@ class CleanupTests(unittest.TestCase):
 
     def test_cli_guardrails(self):
         for options, ok in [(("--dry-run",), True), ((), False),
-                            (("--icons-only",), False), (("--theme", "matrix"), False)]:
-            result = subprocess.run(["bash", str(ROOT / "install.sh"), "--uninstall", *options],
-                                    input="LIMPAR\n", capture_output=True, text=True)
+                            (("--icons-only",), False), (("matrix",), False)]:
+            result = subprocess.run([str(ROOT / "neon"), "uninstall", *options],
+                                    input="UNINSTALL\n", capture_output=True, text=True)
             self.assertEqual(result.returncode == 0, ok)
             if ok:
                 self.assertIn("No changes made", result.stdout)

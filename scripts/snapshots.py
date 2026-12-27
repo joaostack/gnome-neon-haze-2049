@@ -17,7 +17,7 @@ EXT = SHELL + "extensions/"
 def entries(state):
     root = state / "neon-haze-2049/backups"
     if not root.is_absolute() or root.resolve() != root:
-        raise ValueError(f"Caminho de backup redirecionado: {root}")
+        raise ValueError(f"Redirected backup path: {root}")
     return sorted(path for path in root.glob("*") if STAMP.fullmatch(path.name)
                   and not path.is_symlink() and path.is_dir() and not path.is_mount())
 
@@ -65,16 +65,16 @@ def safe(path):
 
 def create():
     if os.geteuid() == 0:
-        raise ValueError("Execute como usuário normal.")
+        raise ValueError("Run as a normal user.")
     if app.BACKUP.resolve() != app.BACKUP:
-        raise ValueError("Caminho de backup redirecionado.")
+        raise ValueError("Redirected backup path.")
     app.BACKUP.mkdir(mode=0o700, parents=True)
     for path in files():
         if safe(path) and path.is_file():
             app.backup(path)
     for path, _ in scopes():
         app.snapshot_dconf(path)
-    print("Backup criado:", app.BACKUP.name)
+    print("Backup created:", app.BACKUP.name)
 
 
 def dconf_plan(folder):
@@ -83,7 +83,7 @@ def dconf_plan(folder):
         if not source.is_file():
             continue
         if source.resolve() != source:
-            raise ValueError(f"Backup redirecionado: {source}")
+            raise ValueError(f"Redirected backup: {source}")
         before = parse_ini(source.read_text())
         current = parse_ini(app.run("dconf", "dump", path, capture=True).stdout)
         if path == PTYXIS:
@@ -102,7 +102,7 @@ def dconf_plan(folder):
 def restore(identifier, dry_run):
     available = {path.name: path for path in entries(app.STATE)}
     if identifier not in available:
-        raise ValueError("Backup desconhecido. Consulte neon backup --list.")
+        raise ValueError("Unknown backup. Run neon backup --list.")
     folder = available[identifier]
     copies = []
     for target in files():
@@ -112,22 +112,22 @@ def restore(identifier, dry_run):
         if not src.exists():
             continue
         if not safe(src) or not safe(target):
-            raise ValueError(f"Arquivo redirecionado ou inválido: {target}")
+            raise ValueError(f"Redirected or invalid file: {target}")
         if not target.exists() or src.read_bytes() != target.read_bytes():
             copies.append((src, target))
     changes = list(dconf_plan(folder))
-    print(f"Backup {identifier} · {len(copies)} arquivo(s) · {len(changes)} chave(s)")
+    print(f"Backup {identifier} · {len(copies)} file(s) · {len(changes)} key(s)")
     for _, path in copies:
-        print("  Arquivo inteiro:", path)
+        print("  Entire file:", path)
     for key, value in changes:
-        print("  Padrão:" if value is None else "  Restaurar:", key)
+        print("  Default:" if value is None else "  Restore:", key)
     if dry_run or not (copies or changes):
-        print("Nenhuma alteração aplicada.")
+        print("No changes made.")
         return
     if not sys.stdin.isatty() or os.geteuid() == 0:
-        raise ValueError("Confirme a restauração em um terminal como usuário normal.")
-    if input("Digite RESTAURAR para confirmar: ").strip() != "RESTAURAR":
-        print("Cancelado.")
+        raise ValueError("Confirm restore in a terminal as a normal user.")
+    if input("Type RESTORE to confirm: ").strip() != "RESTORE":
+        print("Cancelled.")
         return
     create()
     for src, target in copies:
@@ -148,4 +148,4 @@ def restore(identifier, dry_run):
             app.run("dconf", "reset", key)
         else:
             app.run("dconf", "write", key, value)
-    print("Restauração concluída. Reabra os aplicativos.")
+    print("Restore complete. Restart your apps.")

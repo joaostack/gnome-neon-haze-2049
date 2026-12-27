@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from test_install import installer as app
+from scripts import cli, install as app
 
 
 class BackupTests(unittest.TestCase):
@@ -34,7 +34,7 @@ class BackupTests(unittest.TestCase):
         alias.symlink_to(self.target)
         (self.root / "notes").mkdir()
         (self.old / "link").symlink_to(self.target)
-        with patch("builtins.input", return_value="APAGAR"), patch.object(app.sys.stdin, "isatty", return_value=True), \
+        with patch("builtins.input", return_value="DELETE"), patch.object(app.sys.stdin, "isatty", return_value=True), \
                 patch.object(app.os, "geteuid", return_value=1000):
             app.clean_backups(False)
         self.assertFalse(self.old.exists())
@@ -43,11 +43,11 @@ class BackupTests(unittest.TestCase):
         self.assertTrue((self.root / "notes").exists())
 
     def test_no_backup_wallpaper(self):
-        argv = ["install.py", "--theme", "dune", "--wallpaper-only", "--no-backup"]
+        argv = ["neon", "wallpaper", "dune", "--no-backup"]
         with patch.object(app.sys, "argv", argv), patch.object(app.os, "geteuid", return_value=1000), \
                 patch.object(app, "run") as run:
-            app.main()
-            app.main()
+            self.assertEqual(cli.main(), 0)
+            self.assertEqual(cli.main(), 0)
             self.assertEqual(run.call_count, 4)
         self.assertTrue(self.old.exists())
         self.assertIsNotNone(app.BACKUP)
@@ -79,8 +79,7 @@ class BackupTests(unittest.TestCase):
             self.assertFalse(any("cp" in c.args for c in run.call_args_list))
 
     def test_incompatible_modes(self):
-        for mode in ("--clean-backups", "--uninstall"):
-            with patch.object(app.sys, "argv", ["install.py", mode, "--no-backup"]), \
-                    patch("sys.stderr"), self.assertRaises(SystemExit) as error:
-                app.main()
+        for args in (["backup", "--clean"], ["uninstall"]):
+            with patch("sys.stderr"), self.assertRaises(SystemExit) as error:
+                cli.main([*args, "--no-backup"])
             self.assertEqual(error.exception.code, 2)

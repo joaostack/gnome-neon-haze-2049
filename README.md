@@ -19,7 +19,7 @@ Original desktop concept by **Jarvis (OpenAI)** for **@joaostack**.
 Run `./neon` from the checkout for the keyboard picker. For the short command
 on your PATH, run `mkdir -p ~/.local/bin` and
 `ln -s "$PWD/neon" ~/.local/bin/neon` once from the repository root.
-The original `bash install.sh` entry point and its flags remain available.
+Use `./neon install --help` for full and partial installation options.
 
 ```bash
 ./neon themes
@@ -59,13 +59,25 @@ python -m pip install -r requirements-tui.txt
 ./neon tui
 ```
 
-Use arrows to select a theme, Enter to focus the apply button, then Enter to
-confirm. Escape or q exits. Without Textual a numbered menu asks for confirmation.
+Run `./neon tui --dry-run` to explore without writing any settings. The picker
+shows the default wallpaper, palette and folder color for each theme. Short
+terminals hide the photo. Without Textual, Neon uses a numbered menu and
+asks for confirmation.
+
+| Key | Action |
+| --- | --- |
+| `/` | Search by name, CLI key or folder color |
+| Enter in search | Return to the filtered list |
+| ↑ / ↓ | Preview the previous or next theme |
+| Enter on a theme | Focus the action button |
+| Enter on the button | Apply the theme with a backup, or simulate in dry-run mode |
+| Esc | Return to the list, or exit from the list |
+| q outside search | Quit without applying |
 
 ### Restore scope
 
 Replace `BACKUP_ID` with an exact timestamp from `backup --list`.
-Restore previews all changes and requires typing `RESTAURAR`. It takes a fresh
+Restore previews all changes and requires typing `RESTORE`. It takes a fresh
 safety snapshot before writing. It restores managed GNOME and extension keys,
 Ptyxis settings and existing saved files for GTK, Rewaita, developer tools,
 VS Code and browsers. Listed files are replaced in full, including any later
@@ -75,10 +87,10 @@ startup files and extension binaries are outside the restore scope.
 
 ## Choose a theme
 
-Run `bash install.sh` in a terminal. Press **Enter** or **1** for the original
+Run `./neon install` in a terminal. Press **Enter** or **1** for the original
 Neon Haze Noir. Choose **2–23** for the other themes, **b** for user backups, **0** for cleanup or
 **q** to quit. The installer shows color swatches in compatible terminals.
-Use `NO_COLOR=1 bash install.sh` to disable colors.
+Use `NO_COLOR=1 ./neon install` to disable colors.
 
 | Key | Theme | Papirus-Dark folders | CLI |
 | --- | --- | --- | --- |
@@ -118,7 +130,7 @@ via sudo and your distribution's package manager, including in `--icons-only` mo
 icons without editing the shared package. Cleanup keeps the package and
 archives only marked Neon Haze variants and legacy managed Hatter copies.
 
-To update just the classic icon set, run `bash install.sh --theme classic --icons-only`.
+To update just the classic icon set, run `./neon install classic --icons-only`.
 
 | Arctic Pulse | Sakura Dusk | Violet Orbit |
 | --- | --- | --- |
@@ -161,17 +173,17 @@ To update just the classic icon set, run `bash install.sh --theme classic --icon
 | ![Japanese interior](themes/shoji/assets/wallpaper.jpg) | ![Bridge in fog](themes/span/assets/wallpaper.jpg) |
 | Moss and rice paper | Silver and soft violet |
 
-Without a terminal the installer defaults to classic. To switch back, rerun
+Outside an interactive terminal, pass the theme name explicitly. To switch back, rerun
 the installer with the other choice. Reload the unpacked Chromium theme if needed.
 
 ```bash
-bash install.sh --theme classic
-bash install.sh --theme matrix --dry-run
-bash install.sh --theme matrix
+./neon install classic
+./neon install matrix --dry-run
+./neon install matrix
 # Update only icons and cursor on an existing desktop
-bash install.sh --theme matrix --icons-only
+./neon install matrix --icons-only
 # Set up the shell and apply developer themes without changing GNOME
-bash install.sh --theme arctic --dev-only
+./neon install arctic --dev-only
 ```
 
 All 23 themes generate matching Starship, Neovim and Fastfetch colors.
@@ -211,7 +223,7 @@ All 28 Unsplash photos are included locally at 3840 × 2160. The desktop screens
 Press **Enter** for the default, or select another wallpaper from the gallery.
 The **Original** option now selects a neon street scene. Matrix has three
 wallpapers; the other themes keep their dedicated artwork. An explicit
-`--theme` uses that theme's default unless you specify `--wallpaper`. The optional
+theme name uses that theme's default unless you specify `--wallpaper`. The optional
 GDM install uses the same image.
 
 | Neon Haze Noir | Matrix Black |
@@ -221,14 +233,14 @@ GDM install uses the same image.
 | 3 · Eclipse ![Amber skyline](assets/wallpapers/eclipse.jpg) | 3 · Signal ![Aurora](themes/matrix/assets/wallpapers/signal.jpg) |
 | 4 · Original ![Neon street](assets/wallpaper.jpg) | |
 
-To change just the desktop wallpaper, run `bash install.sh --wallpaper-only`
+To change just the desktop wallpaper, run `./neon wallpaper`
 or select it directly:
 
 ```bash
-bash install.sh --theme classic --wallpaper-only # Cyberpunk default
-bash install.sh --theme classic --wallpaper original --wallpaper-only
-bash install.sh --theme classic --wallpaper monsoon --wallpaper-only
-bash install.sh --theme matrix --wallpaper signal --wallpaper-only
+./neon wallpaper classic # Cyberpunk default
+./neon wallpaper classic --wallpaper original
+./neon wallpaper classic --wallpaper monsoon
+./neon wallpaper matrix --wallpaper signal
 ```
 
 ## What's included in the classic theme
@@ -278,8 +290,8 @@ Run from a logged-in GNOME session, as your normal user (not root):
 ```bash
 git clone https://github.com/joaostack/gnome-neon-haze-2049.git
 cd gnome-neon-haze-2049
-bash install.sh --dry-run
-bash install.sh
+./neon install classic --dry-run
+./neon install
 ```
 
 Missing packages are installed with sudo using the detected manager.
@@ -290,9 +302,9 @@ Some extensions and GTK applications require logout/login or restart.
 Extra options:
 
 ```bash
-bash install.sh --skip-browsers
-bash install.sh --browsers-only
-bash install.sh --gdm
+./neon install --skip-browsers
+./neon install --browsers-only
+./neon install --gdm
 ```
 
 The last option adds the standard greeter dconf configuration and two public assets
@@ -338,23 +350,22 @@ scripts/
   render.py     editor and terminal configuration
   quick.py      local theme switching
   snapshots.py  scoped backup and restore
-  install.py    installation and cleanup
+  install.py    internal installation and cleanup functions
   shell_setup.py
 tests/
   test_install.py
-install.sh
 ```
 
 ## Uninstall and return to GNOME defaults
 
-Select **0** in the main menu or run:
+Select **0** in the `./neon install` menu or run:
 
 ```bash
-bash install.sh --uninstall --dry-run
-bash install.sh --uninstall
+./neon uninstall --dry-run
+./neon uninstall
 ```
 
-Type **LIMPAR** in the terminal to proceed. Enter or Ctrl+C cancels at the
+Type **UNINSTALL** in the terminal to proceed. Enter or Ctrl+C cancels at the
 confirmation. Close themed apps first, then sign out and back in afterwards.
 This removes all 23 theme variants from the active desktop. GNOME uses your
 distribution's defaults for interface, fonts, icons, cursor and wallpaper.
@@ -379,17 +390,17 @@ distribution's defaults for interface, fonts, icons, cursor and wallpaper.
 Backups are enabled by default. Use these options separately.
 
 ```bash
-bash install.sh --theme dune --no-backup
-bash install.sh --clean-backups --dry-run
-bash install.sh --clean-backups
+./neon install dune --no-backup
+./neon backup --clean --dry-run
+./neon backup --clean
 ```
 
 `--no-backup` skips new user snapshots, original developer files and GDM
 keyfile copies for this install. Replaced settings may be lost. Existing
 backups stay intact. The installer still records which files it manages.
 
-Menu **b** or `--clean-backups` lists timestamped user backups. Type
-`APAGAR` in a terminal to delete the listed directories. This excludes
+Option **b** in `./neon install` or `./neon backup --clean` lists timestamped user backups. Type
+`DELETE` in a terminal to delete the listed directories. This excludes
 symlinks, unrelated directories, active developer state and system GDM backups.
 Neither cleanup nor uninstall accepts `--no-backup`.
 
@@ -409,8 +420,8 @@ run sudo dconf update.
 
 ```bash
 python3 -m unittest discover -s tests -v
-bash -n install.sh
-bash install.sh --dry-run --gdm
+python3 -m py_compile neon
+./neon install classic --dry-run --gdm
 ```
 
 Tests check manifests, assets, archive extraction, corner preferences, portable

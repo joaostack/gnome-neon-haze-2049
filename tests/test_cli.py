@@ -46,6 +46,8 @@ class CliTests(unittest.TestCase):
                 self.assertEqual(cli.main([*argv, "--dry-run"]), 0)
             with patch("sys.stderr"):
                 self.assertEqual(cli.main(["apply", "red", "--wallpaper", "signal"]), 1)
+            for mode in ("dev", "browsers", "icons"):
+                self.assertEqual(cli.main(["install", "classic", f"--{mode}-only", "--dry-run"]), 0)
             commands.assert_not_called()
         self.assertFalse(self.root.exists())
 
@@ -75,7 +77,7 @@ class CliTests(unittest.TestCase):
         dump.write_text("[/]\nfont-name='old'\nunrelated=true\n")
         result = subprocess.CompletedProcess([], 0, "[/]\nfont-name='now'\nunrelated=false\n")
         with patch.object(app, "run", return_value=result) as run, patch.object(sys.stdin, "isatty", return_value=True), \
-                patch("builtins.input", side_effect=["cancel", "RESTAURAR"]):
+                patch("builtins.input", side_effect=["cancel", "RESTORE"]):
             snapshots.restore(self.old.name, True)
             snapshots.restore(self.old.name, False)
             self.assertEqual(target.read_text(), "current")
@@ -111,14 +113,34 @@ class CliTests(unittest.TestCase):
 
 
 class PickerTests(unittest.IsolatedAsyncioTestCase):
-    async def test_keyboard(self):
+    def picker(self, **kwargs):
         try:
             from scripts.tui import ThemePicker
         except ModuleNotFoundError as error:
             if error.name != "textual":
                 raise
             self.skipTest("Optional Textual dependency missing")
-        picker = ThemePicker()
+        return ThemePicker(**kwargs)
+
+    async def test_search_and_dry_run(self):
+        picker = self.picker(dry_run=True)
+        async with picker.run_test(size=(42, 21)) as pilot:
+            await pilot.press("slash", "z", "z")
+            self.assertTrue(picker.query_one("#apply").disabled)
+            await pilot.press("backspace", "backspace", "o", "x", "enter")
+            self.assertEqual(picker.names, ["oxford"])
+            self.assertEqual(str(picker.query_one("#apply").label), "Preview changes")
+            await pilot.press("enter", "enter")
+        self.assertEqual(picker.return_value, "oxford")
+
+    async def test_cancel(self):
+        picker = self.picker()
+        async with picker.run_test() as pilot:
+            await pilot.press("enter", "escape", "escape")
+        self.assertIsNone(picker.return_value)
+
+    async def test_keyboard(self):
+        picker = self.picker()
         async with picker.run_test() as pilot:
             await pilot.press("down", "enter", "enter")
             await pilot.pause()

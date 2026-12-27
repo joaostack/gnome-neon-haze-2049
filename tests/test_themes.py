@@ -8,6 +8,7 @@ import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
+from scripts import cli
 from test_install import ROOT, installer
 
 
@@ -68,8 +69,9 @@ class ThemeTests(unittest.TestCase):
 
     def test_partial_conflicts(self):
         for flags in (["--browsers-only", "--gdm"], ["--browsers-only", "--skip-browsers"],
-                      ["--icons-only", "--skip-browsers"], ["--wallpaper-only", "--skip-browsers"]):
-            result = subprocess.run(["bash", str(ROOT / "install.sh"), "--dry-run", *flags],
+                      ["--icons-only", "--skip-browsers"], ["--dev-only", "--wallpaper", "default"],
+                      ["--dev-only", "--icons-only"]):
+            result = subprocess.run([str(ROOT / "neon"), "install", "classic", "--dry-run", *flags],
                                     input="", capture_output=True, text=True)
             self.assertEqual(result.returncode, 2)
 
@@ -81,7 +83,7 @@ class ThemeTests(unittest.TestCase):
     def test_cli(self):
         for key in installer.THEMES:
             label = installer.Theme(key).label
-            out = subprocess.check_output(["bash", str(ROOT / "install.sh"), "--theme",
+            out = subprocess.check_output([str(ROOT / "neon"), "install",
                                            key, "--dry-run", "--skip-browsers"], text=True)
             self.assertIn(label, out)
             self.assertIn("No changes made", out)
@@ -198,11 +200,11 @@ class ThemeTests(unittest.TestCase):
                 patch.object(installer, "snapshot_dconf"), \
                 patch.object(installer, "settings") as settings, \
                 patch.object(installer.os, "geteuid", return_value=1000), \
-                patch.object(installer.sys, "argv", ["install.py", "--theme", "matrix", "--icons-only"]):
+                patch.object(installer.sys, "argv", ["neon", "install", "matrix", "--icons-only"]):
             base = Path(temp) / "icons/Papirus-Dark"
             (base / "48x48/apps").mkdir(parents=True)
             (base / "index.theme").write_text("existing")
-            installer.main()
+            self.assertEqual(cli.main(), 0)
             settings.assert_called_once_with("org.gnome.desktop.interface", {
                 "icon-theme": "'Papirus-Dark-NeonHaze-Green'",
                 "cursor-theme": "'Matrix-Black-Cursor'",
@@ -297,10 +299,10 @@ class ThemeTests(unittest.TestCase):
             for key in installer.THEMES:
                 theme = installer.Theme(key)
                 for name in theme.wallpapers:
-                    argv = ["install.py", "--theme", key, "--wallpaper-only", "--wallpaper", name]
+                    argv = ["neon", "wallpaper", key, "--wallpaper", name]
                     with patch.object(installer, "BACKUP", Path(temp) / key / name), \
                             patch.object(installer.sys, "argv", argv):
-                        installer.main()
+                        self.assertEqual(cli.main(), 0)
                     self.assertEqual(run.call_count, 2)
                     for setting in ("picture-uri", "picture-uri-dark"):
                         run.assert_any_call("gsettings", "set", "org.gnome.desktop.background",

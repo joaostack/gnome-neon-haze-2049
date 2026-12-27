@@ -6,12 +6,12 @@ import shutil
 from scripts import install as app
 
 PARTS = {
-    "desktop": "GNOME, papel de parede, ícones e Ptyxis",
-    "panel": "Painel, dock, Astra Monitor e blur",
-    "gtk": "GTK e Rewaita",
-    "dev": "Starship, Fastfetch e Neovim",
+    "desktop": "GNOME, wallpaper, icons and Ptyxis",
+    "panel": "Panel, dock, Astra Monitor and blur",
+    "gtk": "GTK and Rewaita",
+    "dev": "Starship, Fastfetch and Neovim",
     "code": "VS Code",
-    "browsers": "Firefox e Chromium",
+    "browsers": "Firefox and Chromium",
 }
 
 
@@ -32,34 +32,34 @@ def panel(theme):
     if app.USER_THEME in app.enabled_extensions():
         app.install_panel_theme(theme)
     else:
-        print("User Themes desativado. Mantido o tema atual do painel.")
+        print("User Themes disabled. Keeping the current panel theme.")
 
 
 def apply(theme, parts, choice="default", *, dry_run=False, no_backup=False):
     if not parts or not set(parts) <= PARTS.keys():
-        raise ValueError("Seleção de componentes inválida.")
+        raise ValueError("Invalid component selection.")
     if choice not in theme.wallpapers or (choice != "default" and "desktop" not in parts):
-        raise ValueError("Fundo indisponível para esta seleção.")
-    print("Troca local ·", theme.label)
+        raise ValueError("Wallpaper unavailable for this selection.")
+    print("Local switch ·", theme.label)
     for name, description in PARTS.items():
         if name in parts:
             print("  ▸", description)
     if "desktop" in parts:
-        print("Fundo:", theme.wallpaper_label(choice))
+        print("Wallpaper:", theme.wallpaper_label(choice))
     if no_backup:
-        print("Sem backup. Configurações anteriores podem ser perdidas.")
+        print("Backups disabled. Previous settings may be lost.")
     if dry_run:
-        print("Nenhuma alteração aplicada.")
+        print("No changes made.")
         return
     if os.geteuid() == 0:
-        raise ValueError("Execute como usuário normal.")
+        raise ValueError("Run as a normal user.")
     if set(parts) & {"desktop", "panel", "gtk"}:
         app.check_desktop()
     if "desktop" in parts and not app.papirus_available():
-        raise ValueError("Papirus ausente. Execute neon install primeiro.")
+        raise ValueError("Papirus missing. Run neon install first.")
     if "gtk" in parts and (not shutil.which("flatpak") or
                            app.run("flatpak", "info", app.APP, check=False, capture=True).returncode):
-        raise ValueError("Rewaita ausente. Execute neon install ou exclua gtk com --only.")
+        raise ValueError("Rewaita missing. Run neon install or omit gtk with --only.")
     previous = app.BACKUP
     try:
         if no_backup:
@@ -78,6 +78,6 @@ def apply(theme, parts, choice="default", *, dry_run=False, no_backup=False):
         for name, action in actions.items():
             if name in parts:
                 action()
-        print("Tema aplicado. Reabra os aplicativos afetados.")
+        print("Theme applied. Restart affected apps.")
     finally:
         app.BACKUP = previous

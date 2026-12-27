@@ -1,4 +1,3 @@
-import importlib.util
 import json
 from pathlib import Path
 import re
@@ -7,14 +6,13 @@ import tarfile
 import tempfile
 import unittest
 
-ROOT=Path(__file__).resolve().parents[1]
-spec=importlib.util.spec_from_file_location("installer", ROOT/"scripts/install.py")
-installer=importlib.util.module_from_spec(spec)
-spec.loader.exec_module(installer)
+from scripts import install as installer
+
+ROOT = Path(__file__).resolve().parents[1]
 
 class TestInstaller(unittest.TestCase):
     def test_dry_run(self):
-        result=subprocess.check_output(["bash",str(ROOT/"install.sh"),"--dry-run","--gdm"],text=True)
+        result=subprocess.check_output([str(ROOT/"neon"),"install","classic","--dry-run","--gdm"],text=True)
         self.assertIn("No changes made",result)
 
     def test_rounding(self):

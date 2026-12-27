@@ -56,7 +56,7 @@ class DeveloperTests(unittest.TestCase):
     def test_shell_block_once(self):
         rc = self.home / ".zshrc"
         rc.write_text("export EDITOR=nvim\n")
-        with patch.object(app, "run"):
+        with patch.object(app, "run"), patch.object(shell_setup, "install"):
             app.configure_shell()
             app.configure_shell()
             self.assertEqual(rc.read_text().count("# >>> Neon Haze"), 1)
@@ -68,6 +68,7 @@ class DeveloperTests(unittest.TestCase):
             def which(cmd):
                 return cmd if cmd in (manager, "git", "zsh", "sudo") else None
             with self.subTest(manager=manager), patch.object(shell_setup.shutil, "which", side_effect=which), \
+                    patch.object(os, "geteuid", return_value=1000), \
                     patch.object(shell_setup.subprocess, "run") as run, patch.object(shell_setup, "clone_missing"), \
                     patch.object(shell_setup, "install_release") as release, patch.dict(os.environ):
                 shell_setup.install()

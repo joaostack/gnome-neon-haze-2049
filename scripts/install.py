@@ -1,6 +1,4 @@
-#!/usr/bin/env python3
 """Install Neon Haze 2049 on GNOME, without replacing user data."""
-import argparse
 import ast
 import configparser
 import datetime
@@ -19,10 +17,8 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-if not __package__:
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
-from scripts.catalog import ASSETS, CONFIG, ICON_SOURCES, ROOT, THEMES, Theme
+from scripts import shell_setup
+from scripts.catalog import ASSETS, CONFIG, ICON_SOURCES, THEMES, Theme
 from scripts.render import (
     developer_palette,  # noqa: F401 - public installer API
     patch_jsonc,
@@ -54,7 +50,7 @@ def prompt(label):
     try:
         return input(colored(label, "#c7d8ee", True)).strip().lower()
     except (EOFError, KeyboardInterrupt):
-        raise SystemExit("\nInstalação cancelada.") from None
+        raise SystemExit("\nInstallation cancelled.") from None
 
 
 def choose_theme(requested, allow_cleanup=True):
@@ -72,41 +68,41 @@ def choose_theme(requested, allow_cleanup=True):
         title = colored(f"{theme.label:16}", theme.accent, True)
         detail = f"  {theme.color}" if width >= 46 else ""
         if i == 1 and width >= 56:
-            detail += "   · padrão"
+            detail += "   · default"
         print(f" {i:2d}  {swatch}  {title}{detail}")
     print("  " + rule)
     if allow_cleanup:
-        print(colored("  0  Restaurar GNOME e remover temas", "#ff818d"))
+        print(colored("  0  Reset GNOME and remove themes", "#ff818d"))
         options["0"] = "uninstall"
-        print("  b  Limpar backups do usuário")
+        print("  b  Delete user backups")
         options["b"] = "clean-backups"
-    print("  q  Sair sem alterações\n")
+    print("  q  Quit without changes\n")
     while True:
-        choice = prompt("  Tema [1] › ") or "1"
+        choice = prompt("  Theme [1] › ") or "1"
         if choice == "q":
             raise SystemExit(0)
         if choice in options:
             return options[choice]
-        print(colored("  Opção inválida. Escolha um número do menu.", "#ff818d"))
+        print(colored("  Invalid choice. Select a menu number.", "#ff818d"))
 
 
 def choose_wallpaper(theme, requested, interactive):
     if requested:
         if requested not in theme.wallpapers:
-            raise ValueError(f"{theme.label}: escolha entre {', '.join(theme.wallpapers)}")
+            raise ValueError(f"{theme.label}: choose from {', '.join(theme.wallpapers)}")
         return requested
     if not interactive or len(theme.wallpapers) == 1:
         return "default"
-    print(colored(f"\n  {theme.label}  /  Papel de parede", theme.accent, True))
+    print(colored(f"\n  {theme.label}  /  Wallpaper", theme.accent, True))
     for number, name in enumerate(theme.wallpapers, 1):
-        print(f"  {number}  {theme.wallpaper_label(name)}" + (" (padrão)" if number == 1 else ""))
+        print(f"  {number}  {theme.wallpaper_label(name)}" + (" (default)" if number == 1 else ""))
     while True:
-        choice = prompt("  Fundo [1] › ") or "1"
+        choice = prompt("  Wallpaper [1] › ") or "1"
         if choice == "q":
             raise SystemExit(0)
         if choice in {str(n) for n in range(1, len(theme.wallpapers) + 1)}:
             return theme.wallpapers[int(choice) - 1]
-        print(colored("  Opção inválida.", "#ff818d"))
+        print(colored("  Invalid choice.", "#ff818d"))
 
 
 def install_wallpaper(theme, choice):
@@ -208,7 +204,7 @@ def package_installed(manager, package):
 def install_packages(icons_only=False):
     manager = detect_manager()
     if not manager or not shutil.which(manager):
-        raise SystemExit("Gerenciador indisponível. Use Fedora, Ubuntu, Debian ou Arch com GNOME.")
+        raise SystemExit("No supported package manager found. Use Fedora, Ubuntu, Debian or Arch with GNOME.")
     packages = [] if icons_only else ["flatpak", "fontconfig", *PACKAGES[manager]]
     if icons_only or not papirus_available():
         packages.append("papirus-icon-theme")
@@ -224,9 +220,9 @@ def install_packages(icons_only=False):
 def check_desktop():
     desktop = os.environ.get("XDG_CURRENT_DESKTOP", "").upper().split(":")
     if not shutil.which("gnome-shell") or (desktop != [""] and "GNOME" not in desktop):
-        raise SystemExit("Abra uma sessão GNOME para instalar o tema completo.")
+        raise SystemExit("Sign in to GNOME for a full install.")
     if "color-scheme" not in schema_keys("org.gnome.desktop.interface"):
-        raise SystemExit("A instalação completa requer GNOME com suporte a color-scheme (42+).")
+        raise SystemExit("A full install requires GNOME 42+ with color-scheme support.")
 
 
 ICON_MARKER = ".neon-haze-managed"
@@ -237,7 +233,7 @@ def papirus_available():
         base = root / "Papirus-Dark"
         if (base / "index.theme").is_file():
             if not (base / "48x48/apps").is_dir():
-                raise SystemExit(f"Papirus-Dark incompleto em {base}. Verifique a base Papirus.")
+                raise SystemExit(f"Incomplete Papirus-Dark at {base}. Check the base Papirus theme.")
             return True
     return False
 
@@ -247,7 +243,7 @@ def ensure_papirus():
         return
     install_packages(icons_only=True)
     if not papirus_available():
-        raise SystemExit("Papirus-Dark indisponível após a instalação. Verifique papirus-icon-theme.")
+        raise SystemExit("Papirus-Dark unavailable after installation. Check papirus-icon-theme.")
 
 
 def install_icon_dir(source, icons):
@@ -283,7 +279,7 @@ def install_icons(theme, *, provision=True):
             raise RuntimeError(f"Incomplete icon bundle: {theme.label}")
         dest = icons / variant
         if (dest.exists() or dest.is_symlink()) and not (dest / "index.theme").is_file():
-            raise SystemExit(f"Variante incompleta preservada em {dest}")
+            raise SystemExit(f"Incomplete variant preserved at {dest}")
         if provision:
             ensure_papirus()
         if not dest.exists():
@@ -378,7 +374,7 @@ def apply_rewaita(theme):
     # Without GNOME's accent key, let this Rewaita process use the preset accent.
     env = [] if native else ["--env=XDG_CURRENT_DESKTOP=Generic"]
     if not native:
-        print("  GNOME sem destaque nativo. Usando a cor do tema no Rewaita.")
+        print("  GNOME lacks native accent support. Using the theme color in Rewaita.")
     run("flatpak", "run", *env, *("--nofilesystem=" + p for p in browser_paths),
         "--nofilesystem=~/.local/share/themes", APP, f"--theme={theme.slug}")
     # Some versions rewrite default preferences while starting the CLI.
@@ -482,14 +478,14 @@ def install_extensions(theme):
         exists = any((base / uuid / "metadata.json").is_file() for base in
                      (DATA / "gnome-shell/extensions", system))
         if uuid in ubuntu and (system / ubuntu[uuid] / "metadata.json").is_file():
-            print("  Mantendo extensão do Ubuntu:", ubuntu[uuid])
+            print("  Keeping Ubuntu extension:", ubuntu[uuid])
             continue
         try:
             if not exists:
                 install_extension(uuid, major)
         except (urllib.error.URLError, TimeoutError, RuntimeError, ValueError, zipfile.BadZipFile,
                 subprocess.CalledProcessError, FileNotFoundError, KeyError) as error:
-            print(f"  Extensão ignorada ({uuid}): {error}")
+            print(f"  Skipped extension ({uuid}): {error}")
             continue
         enabled.append(uuid)
     snapshot_dconf("/org/gnome/shell/")
@@ -500,7 +496,7 @@ def install_extensions(theme):
     if USER_THEME in enabled:
         install_panel_theme(theme)
     else:
-        print("  User Themes indisponível; mantendo painel com blur.")
+        print("  User Themes unavailable. Keeping panel blur.")
     # Merge enabled extensions; do not remove unrelated entries.
     existing = enabled_extensions()
     result = list(dict.fromkeys([x for x in existing if x != "Vitals@CoreCoding.com"] + enabled))
@@ -533,7 +529,7 @@ def apply_appearance(wallpaper, theme):
 def configure_ptyxis(appearance):
     schemas = run("gsettings", "list-schemas", capture=True).stdout.splitlines()
     if "org.gnome.Ptyxis" not in schemas:
-        print("  Ptyxis indisponível. Paleta salva para uso futuro.")
+        print("  Ptyxis unavailable. Saved palette for later use.")
         return
     keys = schema_keys("org.gnome.Ptyxis")
     settings("org.gnome.Ptyxis", {k: v for k, v in appearance["org.gnome.Ptyxis"].items() if k in keys})
@@ -561,7 +557,7 @@ def configure_shell(remove=False):
         edit_theme_file(rc, lambda text: re.sub(
             r"(?ms)^# >>> Neon Haze 2049 >>>\n.*?^# <<< Neon Haze 2049 <<<\n?", "", text))
         return
-    run(sys.executable, str(ROOT / "scripts/shell_setup.py"))
+    shell_setup.install()
     if not rc.is_relative_to(HOME) or rc.resolve() != rc or (rc.exists() and not rc.is_file()):
         print("Skipped redirected path:", rc)
         return
@@ -899,24 +895,24 @@ def clean_gdm():
 
 
 def uninstall(dry_run):
-    print("Restaurar GNOME padrão: aparência, fontes, ícones, cursor, fundo e Ptyxis.")
-    print("Desativar extensões do pacote e arquivar as instaladas pelo script com registro.")
-    print("Limpar temas GTK, Firefox, Chromium, Starship, Fastfetch, Neovim e VS Code. Preferências pessoais fora do tema serão mantidas.")
-    print("GDM: remover a configuração do pacote se presente (sudo). Aplicativos serão mantidos.")
+    print("Reset GNOME appearance, fonts, icons, cursor, wallpaper and Ptyxis.")
+    print("Disable bundled extensions and archive those recorded as installed by Neon.")
+    print("Remove GTK, Firefox, Chromium, Starship, Fastfetch, Neovim and VS Code themes. Keep unrelated settings.")
+    print("Remove managed GDM settings if present (sudo). Keep installed apps.")
     print("Backup:", BACKUP)
     if dry_run:
         print("No changes made.")
         return
     if os.geteuid() == 0:
-        raise SystemExit("Execute como usuário normal, não como root.")
+        raise SystemExit("Run as a normal user, not root.")
     if not sys.stdin.isatty():
-        raise SystemExit("A desinstalação exige confirmação em um terminal.")
+        raise SystemExit("Confirm uninstallation in a terminal.")
     try:
-        answer = input("Digite LIMPAR para confirmar ou Enter para cancelar: ").strip()
+        answer = input("Type UNINSTALL to confirm or press Enter to cancel: ").strip()
     except (EOFError, KeyboardInterrupt):
         answer = ""
-    if answer != "LIMPAR":
-        print("Cancelado.")
+    if answer != "UNINSTALL":
+        print("Cancelled.")
         return
     BACKUP.mkdir(mode=0o700, parents=True)
     reset_desktop()
@@ -929,8 +925,8 @@ def uninstall(dry_run):
     except ValueError as error:
         print("VS Code settings left in place:", error)
     clean_gdm()
-    print("Concluído. Reinicie os aplicativos e entre novamente na sessão GNOME.")
-    print("Se ativou um tema no Chromium, restaure o padrão em Configurações > Aparência.")
+    print("Done. Restart apps and sign back in to GNOME.")
+    print("Reset any active Chromium theme under Settings > Appearance.")
 
 
 def clean_vscode():
@@ -955,145 +951,95 @@ def clean_backups(dry_run):
         targets = entries(STATE)
     except ValueError as error:
         raise SystemExit(str(error)) from error
-    print(f"{len(targets)} backup(s) em {root}")
+    print(f"{len(targets)} backup(s) in {root}")
     for path in targets:
         print("  ", path.name)
     if dry_run or not targets:
         print("No changes made.")
         return
     if os.geteuid() == 0 or not sys.stdin.isatty():
-        raise SystemExit("Use um terminal como usuário normal para confirmar a limpeza.")
+        raise SystemExit("Confirm cleanup in a terminal as a normal user.")
     try:
-        answer = input("Digite APAGAR para excluir os backups listados: ")
+        answer = input("Type DELETE to delete the listed backups: ")
     except (EOFError, KeyboardInterrupt):
         answer = ""
-    if answer.strip() != "APAGAR":
-        print("Cancelado.")
+    if answer.strip() != "DELETE":
+        print("Cancelled.")
         return
     for path in targets:
         shutil.rmtree(path)
-    print(f"{len(targets)} backup(s) removido(s).")
+    print(f"{len(targets)} backup(s) deleted.")
 
 
-def main(argv=None):
+def install(theme, choice, *, mode="full", dry_run=False, no_backup=False,
+            gdm=False, skip_browsers=False):
+    """Apply a plan validated by the neon command."""
     global BACKUP
     previous = BACKUP
     try:
-        run_cli(argv)
+        if no_backup:
+            print("WARNING: Backups disabled. Overwritten settings may be lost.")
+            BACKUP = None
+        _execute(theme, choice, mode, dry_run, gdm, skip_browsers)
     finally:
         BACKUP = previous
 
 
-def run_cli(argv=None):
-    global BACKUP
-    p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--dry-run", action="store_true", help="describe changes without writing")
-    mode = p.add_mutually_exclusive_group()
-    p.add_argument("--no-backup", action="store_true", help="install without saving previous files or settings")
-    mode.add_argument("--clean-backups", action="store_true", help="list and confirm removal of user backups")
-    mode.add_argument("--uninstall", action="store_true", help="back up installed themes and restore GNOME defaults")
-    mode.add_argument("--wallpaper-only", action="store_true", help="only change the desktop wallpaper")
-    p.add_argument("--wallpaper", help="default, classic: monsoon/eclipse/original, matrix: relay/signal")
-    mode.add_argument("--dev-only", action="store_true", help="set up shell tools and theme Starship, Fastfetch and Neovim")
-    mode.add_argument("--icons-only", action="store_true", help="install only icons and cursor")
-    mode.add_argument("--browsers-only", action="store_true", help="only install browser themes")
-    p.add_argument("--skip-browsers", action="store_true")
-    p.add_argument("--gdm", action="store_true", help="opt in to supported GDM appearance settings")
-    p.add_argument("--theme", choices=tuple(THEMES), help="select a theme without the menu")
-    args = p.parse_args(argv)
-    if args.dev_only and (args.gdm or args.skip_browsers or args.wallpaper):
-        p.error("--dev-only only accepts --theme, --no-backup and --dry-run")
-    if args.browsers_only and (args.gdm or args.skip_browsers):
-        p.error("--browsers-only cannot be combined with --gdm or --skip-browsers")
-    if (args.icons_only or args.wallpaper_only) and args.skip_browsers:
-        p.error("--skip-browsers only applies to a full installation")
-    if args.icons_only and args.gdm:
-        p.error("--icons-only cannot be combined with --gdm")
-    if args.wallpaper_only and args.gdm:
-        p.error("--wallpaper-only cannot be combined with --gdm")
-    if args.wallpaper and (args.icons_only or args.browsers_only):
-        p.error("--wallpaper requires desktop installation or --wallpaper-only")
-    partial = args.dev_only or args.wallpaper_only or args.icons_only or args.browsers_only
-    install_flags = partial or args.gdm or args.skip_browsers or args.wallpaper is not None or args.no_backup
-    if args.clean_backups:
-        if args.theme or install_flags:
-            p.error("--clean-backups only accepts --dry-run")
-        clean_backups(args.dry_run)
-        return
-    if args.uninstall and (args.theme or install_flags):
-        p.error("--uninstall only accepts --dry-run")
-    selected = "uninstall" if args.uninstall else choose_theme(args.theme, not install_flags)
-    if selected == "clean-backups":
-        clean_backups(args.dry_run)
-        return
-    if selected == "uninstall":
-        uninstall(args.dry_run)
-        return
-    if args.no_backup:
-        print("ATENÇÃO: sem backup. Configurações substituídas podem ser perdidas.")
-        BACKUP = None
-    theme = Theme(selected)
-    if not (args.dev_only or args.icons_only or args.browsers_only):
-        try:
-            choice = choose_wallpaper(theme, args.wallpaper, not args.theme and sys.stdin.isatty())
-        except ValueError as error:
-            p.error(str(error))
-        print("  Fundo ·", theme.wallpaper_label(choice))
-    plan = ("Starship, Fastfetch e Neovim" if args.dev_only else
-            "Só papel de parede" if args.wallpaper_only else
-            "Ícones Papirus-Dark e cursor" if args.icons_only else
-            "Navegadores" if args.browsers_only else "Instalação completa")
+def _execute(theme, choice, mode, dry_run, gdm, skip_browsers):
+    partial = mode != "full"
+    if mode in ("full", "wallpaper"):
+        print("  Wallpaper ·", theme.wallpaper_label(choice))
+    plan = ("Starship, Fastfetch and Neovim" if mode == "dev" else
+            "Wallpaper only" if mode == "wallpaper" else
+            "Papirus-Dark icons and cursor" if mode == "icons" else
+            "Browsers" if mode == "browsers" else "Full install")
     print(colored(f"  ◆ {theme.label}  /  {plan}", theme.accent, True))
     if not partial:
         print("  GNOME · GTK · Flatpak · Ptyxis · VS Code · Starship · Fastfetch · Neovim" +
-              ("" if args.skip_browsers else " · Navegadores"))
+              ("" if skip_browsers else " · Browsers"))
     def step(title, action, *params):
         print(colored("  ▸ ", theme.accent) + title, flush=True)
         return action(*params)
 
-    if not partial or args.icons_only:
-        print("  Pacotes ·", detect_manager() or "distribuição não reconhecida")
-    if args.dev_only or not partial:
+    if not partial or mode == "icons":
+        print("  Packages ·", detect_manager() or "unknown distribution")
+    if mode == "dev" or not partial:
         print("  Zsh · Oh My Zsh · plugins · Starship · eza")
-    if args.dry_run:
-        print("No changes made. GDM:", "opt-in" if args.gdm and not args.browsers_only else "skipped")
+    if dry_run:
+        print("No changes made. GDM:", "opt-in" if gdm and mode != "browsers" else "skipped")
         return
     if os.geteuid() == 0:
         raise SystemExit("Run as your normal GNOME user, not root.")
     if not partial:
         check_desktop()
-    if (not partial or args.icons_only) and not hasattr(tarfile, "data_filter"):
-        raise SystemExit("Atualize o Python 3 para extrair os ícones com segurança.")
+    if (not partial or mode == "icons") and not hasattr(tarfile, "data_filter"):
+        raise SystemExit("Upgrade Python 3 to extract icons safely.")
     if BACKUP is not None:
         BACKUP.mkdir(mode=0o700, parents=True)
-    if args.dev_only or not partial:
-        step("Preparando Zsh, Oh My Zsh, plugins, Starship e eza", configure_shell)
-    if args.dev_only:
-        step("Configurando Starship, Fastfetch e Neovim", configure_developer, theme)
-    elif args.wallpaper_only:
-        step("Aplicando fundo", apply_wallpaper, install_wallpaper(theme, choice))
-    elif args.icons_only:
-        step("Instalando Papirus-Dark e cursor", install_icons, theme)
+    if mode == "dev" or not partial:
+        step("Setting up Zsh, Oh My Zsh, plugins, Starship and eza", configure_shell)
+    if mode == "dev":
+        step("Configuring Starship, Fastfetch and Neovim", configure_developer, theme)
+    elif mode == "wallpaper":
+        step("Applying wallpaper", apply_wallpaper, install_wallpaper(theme, choice))
+    elif mode == "icons":
+        step("Installing Papirus-Dark and cursor", install_icons, theme)
         apply_icons(theme)
-    elif args.browsers_only:
-        step("Configurando navegadores", configure_browsers, theme)
+    elif mode == "browsers":
+        step("Configuring browsers", configure_browsers, theme)
     else:
-        step("Verificando pacotes", install_packages)
-        step("Instalando ícones, cursor e fontes", install_assets, theme)
+        step("Checking packages", install_packages)
+        step("Installing icons, cursor and fonts", install_assets, theme)
         wallpaper = install_wallpaper(theme, choice)
-        step("Configurando GTK e Flatpak", install_rewaita, theme)
-        step("Aplicando aparência do GNOME", apply_appearance, wallpaper, theme)
-        step("Configurando extensões", install_extensions, theme)
-        step("Configurando VS Code", configure_vscode, theme)
-        step("Configurando Starship, Fastfetch e Neovim", configure_developer, theme)
-        if not args.skip_browsers:
-            step("Configurando navegadores", configure_browsers, theme)
-        if args.gdm:
-            step("Configurando tela de login", configure_gdm, theme, wallpaper)
-    print(colored("  ✓ Concluído", theme.highlight, True), " · Backup:", BACKUP or "desativado")
+        step("Configuring GTK and Flatpak", install_rewaita, theme)
+        step("Applying GNOME appearance", apply_appearance, wallpaper, theme)
+        step("Configuring extensions", install_extensions, theme)
+        step("Configuring VS Code", configure_vscode, theme)
+        step("Configuring Starship, Fastfetch and Neovim", configure_developer, theme)
+        if not skip_browsers:
+            step("Configuring browsers", configure_browsers, theme)
+        if gdm:
+            step("Configuring login screen", configure_gdm, theme, wallpaper)
+    print(colored("  ✓ Done", theme.highlight, True), " · Backup:", BACKUP or "disabled")
     if not partial:
-        print("  Reinicie os aplicativos e entre novamente na sessão GNOME.")
-
-
-if __name__ == "__main__":
-    main()
+        print("  Restart apps and sign back in to GNOME.")
