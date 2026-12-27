@@ -1,0 +1,23 @@
+{
+  "name": "mist-grove",
+  "displayName": "Mist Grove",
+  "description": "Mist Grove color theme for VS Code.",
+  "version": "0.0.1",
+  "publisher": "jarvis",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Themes"
+  ],
+  "contributes": {
+    "themes": [
+      {
+        "label": "Mist Grove",
+        "uiTheme": "vs-dark",
+        "path": "./themes/mist-grove-color-theme.json"
+      }
+    ]
+  },
+  "license": "MIT"
+}

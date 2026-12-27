@@ -1,0 +1,21 @@
+{
+  "light-theme": "default",
+  "dark-theme": "Pacific Crest.css",
+  "window-controls": "default",
+  "modify-gtk3-theme": true,
+  "modify-gnome-shell": false,
+  "modify-cinnamon-shell": false,
+  "run-in-background": false,
+  "transparency": false,
+  "window": true,
+  "sharp": false,
+  "accent-fg": 0,
+  "accent-tabs": false,
+  "firefox-theme": false,
+  "blur": 0,
+  "light-text": false,
+  "dark-panel": false,
+  "trans-panel": false,
+  "no-pills": false,
+  "accent": "'teal'"
+}

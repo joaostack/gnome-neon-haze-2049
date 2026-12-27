@@ -1,0 +1,24 @@
+/* Tokyo Bloom - Firefox chrome only; no web content styling. */
+:root {
+  --toolbar-bgcolor: #281227 !important;
+  --toolbar-color: #e6fbff !important;
+  --lwt-accent-color: #210f22 !important;
+  --lwt-text-color: #e6fbff !important;
+  --toolbar-field-background-color: #150a16 !important;
+  --toolbar-field-color: #e6fbff !important;
+  --toolbar-field-focus-background-color: #33172e !important;
+  --toolbar-field-focus-color: #e6fbff !important;
+  --toolbar-field-focus-border-color: #ff74b9 !important;
+  --toolbarbutton-icon-fill: #e6fbff !important;
+  --toolbarbutton-hover-background: #4d2340 !important;
+  --toolbarbutton-active-background: #582847 !important;
+  --tab-selected-bgcolor: #33172e !important;
+  --tab-selected-textcolor: #ff74b9 !important;
+  --panel-background: #2c142a !important;
+  --panel-color: #e6fbff !important;
+  --panel-border-color: #4d2340 !important;
+}
+#navigator-toolbox { background-color: #210f22 !important; color: #e6fbff !important; }
+.tab-background[selected] { background-color: #33172e !important; border-radius: 8px !important; }
+.tabbrowser-tab[selected] .tab-label { color: #ff74b9 !important; }
+#urlbar-background { border-radius: 8px !important; }

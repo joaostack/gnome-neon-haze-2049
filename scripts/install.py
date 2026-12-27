@@ -45,7 +45,15 @@ THEMES = {
     "violet": ("Violet Orbit", "Roxo", "#ba98ff", "#80efff", "#17132a", ()),
     "ember": ("Ember Core", "Vermelho", "#ff646a", "#ffba81", "#200f14", ()),
     "abyss": ("Abyss Tide", "Verde-água", "#44e2cf", "#a0ffdc", "#081d20", ()),
+    "dune": ("Dune Afterglow", "Laranja", "#ffab72", "#ffdec0", "#241514", ()),
+    "mist": ("Mist Grove", "Verde", "#a1c697", "#d7e5cb", "#111c18", ()),
+    "pacific": ("Pacific Crest", "Verde-água", "#64dbce", "#ffc889", "#092128", ()),
+    "lunar": ("Lunar Lake", "Roxo", "#b7afff", "#ffccba", "#151626", ()),
+    "tokyo": ("Tokyo Bloom", "Rosa", "#ff74b9", "#75eaff", "#210f22", ()),
 }
+
+# Reuse the matching Papirus and cursor bundles.
+ICON_SOURCES = {'dune': 'classic', 'mist': 'matrix', 'pacific': 'abyss', 'lunar': 'violet', 'tokyo': 'sakura'}
 
 
 class Theme:
@@ -58,14 +66,14 @@ class Theme:
         self.slug = self.label.lower().replace(" ", "-")
         self.palette = "NeonHaze-Noir" if name == "classic" else self.label.replace(" ", "-")
         self.wallpapers = ("default", *extra)
-        self.default_file = "cyberpunk.jpg" if name == "classic" else f"{name}.png"
+        self.default_file = "cyberpunk.jpg" if name == "classic" else f"{name}.jpg"
 
     def wallpaper_source(self, choice):
         if choice == "default":
-            return self.assets / ("cyberpunk.jpg" if self.name == "classic" else "wallpaper.png")
+            return self.assets / ("cyberpunk.jpg" if self.name == "classic" else "wallpaper.jpg")
         if choice == "original" and self.name == "classic":
-            return self.assets / "wallpaper.png"
-        return self.assets / "wallpapers" / f"{choice}.png"
+            return self.assets / "wallpaper.jpg"
+        return self.assets / "wallpapers" / f"{choice}.jpg"
 
     def wallpaper_label(self, choice):
         if choice == "default":
@@ -104,11 +112,13 @@ def choose_theme(requested, allow_cleanup=True):
         detail = f"  {theme.color}" if width >= 46 else ""
         if i == 1 and width >= 56:
             detail += "   · padrão"
-        print(f"  {i}  {swatch}  {title}{detail}")
+        print(f" {i:2d}  {swatch}  {title}{detail}")
     print("  " + rule)
     if allow_cleanup:
         print(colored("  0  Restaurar GNOME e remover temas", "#ff818d"))
         options["0"] = "uninstall"
+        print("  b  Limpar backups do usuário")
+        options["b"] = "clean-backups"
     print("  q  Sair sem alterações\n")
     while True:
         choice = prompt("  Tema [1] › ") or "1"
@@ -158,7 +168,7 @@ def read_json(path):
 
 def backup(path):
     """Store only changed files; no browser databases or full home snapshots."""
-    if not (path.exists() or path.is_symlink()):
+    if BACKUP is None or not (path.exists() or path.is_symlink()):
         return
     rel = path.relative_to(HOME)
     target = BACKUP / "files" / rel
@@ -189,6 +199,8 @@ def load_dconf(path, contents):
 
 
 def snapshot_dconf(path):
+    if BACKUP is None:
+        return
     target = BACKUP / "dconf" / (path.strip("/").replace("/", "_") + ".ini")
     target.parent.mkdir(parents=True, exist_ok=True)
     if not target.exists():
@@ -284,7 +296,8 @@ def install_icon_dir(source, icons):
     if shutil.which("gtk-update-icon-cache"):
         run("gtk-update-icon-cache", "-f", "-t", str(source), capture=True)
     if dest.exists() or dest.is_symlink():
-        old = BACKUP / "replaced-icons" / source.name
+        # The temporary extraction directory is discarded on exit.
+        old = (source.parent / "previous" if BACKUP is None else BACKUP / "replaced-icons") / source.name
         old.parent.mkdir(parents=True, exist_ok=True)
         shutil.move(str(dest), str(old))
     source.rename(dest)
@@ -297,8 +310,9 @@ def install_icons(theme):
     variant = ast.literal_eval(interface["icon-theme"])
     cursor = ast.literal_eval(interface["cursor-theme"])
     with tempfile.TemporaryDirectory(dir=icons) as temp:
-        bundle = "icons.tar.gz" if theme.name == "classic" else "icons.tar.xz"
-        with tarfile.open(theme.assets / bundle) as archive:
+        source_theme = Theme(ICON_SOURCES.get(theme.name, theme.name))
+        bundle = "icons.tar.gz" if source_theme.name == "classic" else "icons.tar.xz"
+        with tarfile.open(source_theme.assets / bundle) as archive:
             archive.extractall(temp, filter="data")
         source = Path(temp) / variant
         if not all(path.is_file() for path in (
@@ -632,18 +646,24 @@ def render_developer(theme, name, original):
     source = (ASSETS / "developer" / name).read_text(encoding="utf-8")
     colors = developer_palette(theme)
     if name == "config.jsonc":
-        if original.startswith("// NEON HAZE 2049") and "$2NOIR" in original:
-            # Recolor both JSON colors and the RGB escapes in the custom footer.
-            classic = developer_palette(Theme("classic"))
-            classic.update(muted="#647186", pink="#db96cc", red="#ef6b81")
+        if original.startswith("// NEON HAZE 2049") and "$4ONLINE" in original:
+            # Without snapshots, the current file may already use a different preset.
+            badge = re.search(r"\$2([A-Z]+) +\$3//", original)
+            previous = badge[1].lower() if badge else "noir"
+            old_theme = Theme(previous if previous in THEMES else "classic")
+            previous_colors = developer_palette(old_theme)
+            if "$3//  $4ONLINE" in original:
+                previous_colors.update(muted="#647186", pink="#db96cc", red="#ef6b81")
+
             def rgb(value):
                 return ";".join(map(str, bytes.fromhex(value[1:])))
-            source = original
-            for key, old in classic.items():
-                source = source.replace(old, colors[key]).replace("38;2;" + rgb(old), "38;2;" + rgb(colors[key]))
-            badge = "NOIR" if theme.name == "classic" else theme.name.upper()
-            return source.replace("$2NOIR  $3//  $4ONLINE    ", f"$2{badge:<6} $3// $4ONLINE    ").replace(
-                "NEON HAZE / 2049", theme.label.upper() + " / 2049")
+
+            for key, old in previous_colors.items():
+                original = original.replace(old, colors[key]).replace("38;2;" + rgb(old), "38;2;" + rgb(colors[key]))
+            label = "NOIR" if theme.name == "classic" else theme.name.upper()
+            source = re.sub(r"\$2[A-Z]+ +\$3// +\$4ONLINE", f"$2{label:<6} $3// $4ONLINE", original)
+            return re.sub(r"(?:NEON HAZE|" + re.escape(old_theme.label.upper()) + r") / 2049",
+                          theme.label.upper() + " / 2049", source)
         return (source.replace("@LABEL@", theme.label.upper()).replace("@ACCENT@", theme.accent)
                 .replace("@HIGHLIGHT@", theme.highlight).replace("@MUTED@", colors["muted"])
                 .replace("@FG@", colors["fg"]))
@@ -657,7 +677,7 @@ def render_developer(theme, name, original):
                     key = item[1]
                     return f'{key} = "{colors[key]}"' if key in colors else item[0]
                 return re.sub(r'(?m)^(\w+)\s*=\s*["\']#[0-9a-fA-F]{6}["\']', replace, match[0])
-            return re.sub(section, recolor, original).replace("◈ NEON]", "◈ " + theme.label.split()[0].upper() + "]")
+            return re.sub(r"◈ [A-Z]+\]", "◈ " + theme.label.split()[0].upper() + "]", re.sub(section, recolor, original), count=1)
         source = source.replace("@BADGE@", theme.label.split()[0].upper())
     else:
         palette = "\n".join(f'  {key} = "{value}",' for key, value in colors.items())
@@ -711,9 +731,10 @@ def configure_developer(theme=None):
             archive_theme_file(state)
             continue
         state.mkdir(parents=True, exist_ok=True, mode=0o700)
-        if not managed.exists() and path.exists():
+        if BACKUP is not None and not managed.exists() and path.exists():
             shutil.copy2(path, saved)
-        original = saved.read_text(encoding="utf-8") if saved.exists() else ""
+        layout = saved if saved.exists() else path
+        original = layout.read_text(encoding="utf-8") if layout.exists() else ""
         content = render_developer(theme, name, original)
         write(path, content)
         managed.write_text(content, encoding="utf-8")
@@ -801,7 +822,7 @@ def configure_gdm(theme, wallpaper):
         print("GDM does not use the gdm dconf database. Skipping.")
         return
     target = "/etc/dconf/db/gdm.d/90-neon-haze"
-    if Path(target).exists():
+    if BACKUP is not None and Path(target).exists():
         dest = "/var/backups/neon-haze-2049/" + STAMP
         run("sudo", "mkdir", "-p", dest)
         run("sudo", "cp", "-a", target, dest + "/")
@@ -959,7 +980,10 @@ def clean_assets():
         archive_theme_file(icons / ast.literal_eval(interface["cursor-theme"]))
         archive_theme_file(DATA / f"org.gnome.Ptyxis/palettes/{theme.palette}.palette")
         archive_theme_file(folder / theme.default_file)
+        if theme.name != "classic" and theme.name not in ICON_SOURCES:
+            archive_theme_file(folder / f"{theme.name}.png")
         for choice in theme.wallpapers[1:]:
+            archive_theme_file(folder / f"{theme.slug}-{choice}.jpg")
             archive_theme_file(folder / f"{theme.slug}-{choice}.png")
     archive_theme_file(folder / "wallpaper.png")  # Legacy classic default.
     # Earlier releases marked local Hatter copies. Leave user installations alone.
@@ -981,8 +1005,8 @@ def clean_gdm():
     target = Path("/etc/dconf/db/gdm.d/90-neon-haze")
     if not target.is_file() or target.is_symlink():
         return
-    if target.read_bytes() not in [(Theme(t).config / "gdm/90-neon-haze").read_bytes()
-                                   for t in THEMES]:
+    content = target.read_bytes().replace(b"/neon-haze-2049/wallpaper.jpg", b"/neon-haze-2049/wallpaper.png")
+    if not any(content == (Theme(t).config / "gdm/90-neon-haze").read_bytes() for t in THEMES):
         print("Preserved modified GDM configuration:", target)
         return
     # Keep backups outside gdm.d so dconf cannot reload the old keyfile.
@@ -1048,10 +1072,49 @@ def clean_vscode():
                     print("Could not uninstall VS Code theme:", name)
 
 
+def clean_backups(dry_run):
+    root = STATE / "neon-haze-2049/backups"
+    if not root.is_absolute() or root.resolve() != root:
+        raise SystemExit(f"Caminho de backup redirecionado: {root}")
+    targets = sorted(path for path in root.glob("*")
+                     if re.fullmatch(r"[0-9]{8}-[0-9]{6}-[0-9]{6}", path.name)
+                     and not path.is_symlink() and path.is_dir() and not path.is_mount())
+    print(f"{len(targets)} backup(s) em {root}")
+    for path in targets:
+        print("  ", path.name)
+    if dry_run or not targets:
+        print("No changes made.")
+        return
+    if os.geteuid() == 0 or not sys.stdin.isatty():
+        raise SystemExit("Use um terminal como usuário normal para confirmar a limpeza.")
+    try:
+        answer = input("Digite APAGAR para excluir os backups listados: ")
+    except (EOFError, KeyboardInterrupt):
+        answer = ""
+    if answer.strip() != "APAGAR":
+        print("Cancelado.")
+        return
+    for path in targets:
+        shutil.rmtree(path)
+    print(f"{len(targets)} backup(s) removido(s).")
+
+
 def main():
+    global BACKUP
+    previous = BACKUP
+    try:
+        run_cli()
+    finally:
+        BACKUP = previous
+
+
+def run_cli():
+    global BACKUP
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--dry-run", action="store_true", help="describe changes without writing")
     mode = p.add_mutually_exclusive_group()
+    p.add_argument("--no-backup", action="store_true", help="install without saving previous files or settings")
+    mode.add_argument("--clean-backups", action="store_true", help="list and confirm removal of user backups")
     mode.add_argument("--uninstall", action="store_true", help="back up installed themes and restore GNOME defaults")
     mode.add_argument("--wallpaper-only", action="store_true", help="only change the desktop wallpaper")
     p.add_argument("--wallpaper", help="default, classic: monsoon/eclipse/original, matrix: relay/signal")
@@ -1063,7 +1126,7 @@ def main():
     p.add_argument("--theme", choices=tuple(THEMES), help="select a theme without the menu")
     args = p.parse_args()
     if args.dev_only and (args.gdm or args.skip_browsers or args.wallpaper):
-        p.error("--dev-only only accepts --theme and --dry-run")
+        p.error("--dev-only only accepts --theme, --no-backup and --dry-run")
     if args.browsers_only and (args.gdm or args.skip_browsers):
         p.error("--browsers-only cannot be combined with --gdm or --skip-browsers")
     if (args.icons_only or args.wallpaper_only) and args.skip_browsers:
@@ -1075,13 +1138,24 @@ def main():
     if args.wallpaper and (args.icons_only or args.browsers_only):
         p.error("--wallpaper requires desktop installation or --wallpaper-only")
     partial = args.dev_only or args.wallpaper_only or args.icons_only or args.browsers_only
-    install_flags = partial or args.gdm or args.skip_browsers or args.wallpaper is not None
+    install_flags = partial or args.gdm or args.skip_browsers or args.wallpaper is not None or args.no_backup
+    if args.clean_backups:
+        if args.theme or install_flags:
+            p.error("--clean-backups only accepts --dry-run")
+        clean_backups(args.dry_run)
+        return
     if args.uninstall and (args.theme or install_flags):
         p.error("--uninstall only accepts --dry-run")
     selected = "uninstall" if args.uninstall else choose_theme(args.theme, not install_flags)
+    if selected == "clean-backups":
+        clean_backups(args.dry_run)
+        return
     if selected == "uninstall":
         uninstall(args.dry_run)
         return
+    if args.no_backup:
+        print("ATENÇÃO: sem backup. Configurações substituídas podem ser perdidas.")
+        BACKUP = None
     theme = Theme(selected)
     if not (args.dev_only or args.icons_only or args.browsers_only):
         try:
@@ -1114,7 +1188,8 @@ def main():
         check_desktop()
     if (not partial or args.icons_only) and not hasattr(tarfile, "data_filter"):
         raise SystemExit("Atualize o Python 3 para extrair os ícones com segurança.")
-    BACKUP.mkdir(parents=True)
+    if BACKUP is not None:
+        BACKUP.mkdir(mode=0o700, parents=True)
     if args.dev_only or not partial:
         step("Preparando Zsh, Oh My Zsh, plugins, Starship e eza", configure_shell)
     if args.dev_only:
@@ -1139,7 +1214,7 @@ def main():
             step("Configurando navegadores", configure_browsers, theme)
         if args.gdm:
             step("Configurando tela de login", configure_gdm, theme, wallpaper)
-    print(colored("  ✓ Concluído", theme.highlight, True), " · Backup:", BACKUP)
+    print(colored("  ✓ Concluído", theme.highlight, True), " · Backup:", BACKUP or "desativado")
     if not partial:
         print("  Reinicie os aplicativos e entre novamente na sessão GNOME.")
 

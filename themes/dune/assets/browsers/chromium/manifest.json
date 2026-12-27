@@ -1,0 +1,74 @@
+{
+  "manifest_version": 3,
+  "name": "Dune Afterglow",
+  "version": "1.0.0",
+  "description": "Dune Afterglow for Chromium.",
+  "theme": {
+    "colors": {
+      "frame": [
+        36,
+        21,
+        20
+      ],
+      "frame_inactive": [
+        40,
+        24,
+        22
+      ],
+      "toolbar": [
+        43,
+        26,
+        23
+      ],
+      "tab_text": [
+        255,
+        171,
+        114
+      ],
+      "tab_background_text": [
+        255,
+        249,
+        244
+      ],
+      "bookmark_text": [
+        255,
+        249,
+        244
+      ],
+      "ntp_background": [
+        23,
+        14,
+        13
+      ],
+      "ntp_text": [
+        255,
+        249,
+        244
+      ],
+      "ntp_link": [
+        255,
+        222,
+        192
+      ],
+      "button_background": [
+        54,
+        33,
+        28
+      ],
+      "omnibox_background": [
+        23,
+        14,
+        13
+      ],
+      "omnibox_text": [
+        255,
+        249,
+        244
+      ]
+    },
+    "properties": {
+      "ntp_background_alignment": "center",
+      "ntp_background_repeat": "no-repeat"
+    }
+  }
+}

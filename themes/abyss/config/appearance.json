@@ -5,6 +5,7 @@
     "cursor-size": "24",
     "cursor-theme": "'NeonHaze-abyss-Cursor'",
     "font-name": "'Space Grotesk Medium 11'",
+    "document-font-name": "'Space Grotesk Medium 11'",
     "gtk-theme": "'adw-gtk3-dark'",
     "icon-theme": "'Papirus-Dark-NeonHaze-Teal'",
     "monospace-font-name": "'JetBrainsMono Nerd Font 12'"

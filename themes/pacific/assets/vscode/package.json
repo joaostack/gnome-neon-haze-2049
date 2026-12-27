@@ -1,0 +1,23 @@
+{
+  "name": "pacific-crest",
+  "displayName": "Pacific Crest",
+  "description": "Pacific Crest color theme for VS Code.",
+  "version": "0.0.1",
+  "publisher": "jarvis",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Themes"
+  ],
+  "contributes": {
+    "themes": [
+      {
+        "label": "Pacific Crest",
+        "uiTheme": "vs-dark",
+        "path": "./themes/pacific-crest-color-theme.json"
+      }
+    ]
+  },
+  "license": "MIT"
+}

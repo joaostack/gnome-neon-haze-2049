@@ -1,0 +1,74 @@
+{
+  "manifest_version": 3,
+  "name": "Pacific Crest",
+  "version": "1.0.0",
+  "description": "Pacific Crest for Chromium.",
+  "theme": {
+    "colors": {
+      "frame": [
+        9,
+        33,
+        40
+      ],
+      "frame_inactive": [
+        11,
+        36,
+        43
+      ],
+      "toolbar": [
+        12,
+        39,
+        45
+      ],
+      "tab_text": [
+        100,
+        219,
+        206
+      ],
+      "tab_background_text": [
+        255,
+        245,
+        234
+      ],
+      "bookmark_text": [
+        255,
+        245,
+        234
+      ],
+      "ntp_background": [
+        6,
+        21,
+        26
+      ],
+      "ntp_text": [
+        255,
+        245,
+        234
+      ],
+      "ntp_link": [
+        255,
+        200,
+        137
+      ],
+      "button_background": [
+        17,
+        48,
+        54
+      ],
+      "omnibox_background": [
+        6,
+        21,
+        26
+      ],
+      "omnibox_text": [
+        255,
+        245,
+        234
+      ]
+    },
+    "properties": {
+      "ntp_background_alignment": "center",
+      "ntp_background_repeat": "no-repeat"
+    }
+  }
+}

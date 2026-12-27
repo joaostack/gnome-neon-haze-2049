@@ -1,0 +1,24 @@
+/* Mist Grove - Firefox chrome only; no web content styling. */
+:root {
+  --toolbar-bgcolor: #16211c !important;
+  --toolbar-color: #f8faf6 !important;
+  --lwt-accent-color: #111c18 !important;
+  --lwt-text-color: #f8faf6 !important;
+  --toolbar-field-background-color: #0b1210 !important;
+  --toolbar-field-color: #f8faf6 !important;
+  --toolbar-field-focus-background-color: #1d2a22 !important;
+  --toolbar-field-focus-color: #f8faf6 !important;
+  --toolbar-field-focus-border-color: #a1c697 !important;
+  --toolbarbutton-icon-fill: #f8faf6 !important;
+  --toolbarbutton-hover-background: #2d3e31 !important;
+  --toolbarbutton-active-background: #354637 !important;
+  --tab-selected-bgcolor: #1d2a22 !important;
+  --tab-selected-textcolor: #a1c697 !important;
+  --panel-background: #18251e !important;
+  --panel-color: #f8faf6 !important;
+  --panel-border-color: #2d3e31 !important;
+}
+#navigator-toolbox { background-color: #111c18 !important; color: #f8faf6 !important; }
+.tab-background[selected] { background-color: #1d2a22 !important; border-radius: 8px !important; }
+.tabbrowser-tab[selected] .tab-label { color: #a1c697 !important; }
+#urlbar-background { border-radius: 8px !important; }

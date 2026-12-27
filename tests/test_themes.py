@@ -22,9 +22,9 @@ class ThemeTests(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 installer.choose_theme(None)
 
-    def test_seven_options_and_quit(self):
+    def test_all_options_and_quit(self):
         with patch.object(installer.sys.stdin, "isatty", return_value=True), \
-                patch("builtins.input", side_effect=[*list("1234567"), "q"]), patch("builtins.print"):
+                patch("builtins.input", side_effect=[*map(str, range(1, 13)), "q"]), patch("builtins.print"):
             for key in installer.THEMES:
                 self.assertEqual(installer.choose_theme(None), key)
             with self.assertRaises(SystemExit) as stop:
@@ -39,7 +39,8 @@ class ThemeTests(unittest.TestCase):
             self.assertEqual(installer.colored("A", "#ffb86c"), "A")
 
     def test_papirus_variants(self):
-        colors = ["orange", "green", "blue", "pink", "violet", "red", "teal"]
+        colors = ["orange", "green", "blue", "pink", "violet", "red", "teal",
+                  "orange", "green", "teal", "violet", "pink"]
         for key, color in zip(installer.THEMES, colors, strict=True):
             t = installer.Theme(key)
             interface = installer.read_json(t.config / "appearance.json")["org.gnome.desktop.interface"]
@@ -215,7 +216,7 @@ class ThemeTests(unittest.TestCase):
         theme = installer.Theme("classic")
         self.assertEqual(theme.default_file, "cyberpunk.jpg")
         self.assertEqual(theme.wallpaper_source("default"), ROOT / "assets/cyberpunk.jpg")
-        self.assertEqual(theme.wallpaper_source("original"), ROOT / "assets/wallpaper.png")
+        self.assertEqual(theme.wallpaper_source("original"), ROOT / "assets/wallpaper.jpg")
         self.assertEqual(installer.choose_wallpaper(theme, "original", False), "original")
         self.assertIn("assets/desktop-preview.png", (ROOT / "README.md").read_text())
         self.assertTrue((ROOT / "assets/desktop-preview.png").is_file())
@@ -237,6 +238,39 @@ class ThemeTests(unittest.TestCase):
         self.assertTrue(any(args[-1] == "/usr/local/share/neon-haze-2049/wallpaper.jpg"
                             for args in commands))
 
+    def test_document_and_monitor_fonts(self):
+        for key in installer.THEMES:
+            theme = installer.Theme(key)
+            interface = installer.read_json(theme.config / "appearance.json")["org.gnome.desktop.interface"]
+            self.assertEqual(interface["document-font-name"], "'Space Grotesk Medium 11'")
+            monitor = configparser.ConfigParser(interpolation=None)
+            monitor.read(theme.config / "extensions/astra-monitor.ini")
+            self.assertEqual(monitor["/"]["headers-font-family"], "'Space Grotesk'")
+            self.assertEqual(monitor.getint("/", "headers-font-size"), 11)
+
+    def test_new_theme_icons(self):
+        with tempfile.TemporaryDirectory() as temp, patch.object(installer, "DATA", Path(temp)), \
+                patch.object(installer, "ensure_papirus"), patch.object(installer, "BACKUP", None), \
+                patch.object(installer.shutil, "which", return_value=None):
+            for key in installer.ICON_SOURCES:
+                theme = installer.Theme(key)
+                installer.install_icons(theme)
+                installer.install_icons(theme)
+                interface = installer.read_json(theme.config / "appearance.json")["org.gnome.desktop.interface"]
+                cursor = interface["cursor-theme"].strip("'")
+                self.assertTrue((Path(temp) / "icons" / cursor / "cursors/left_ptr").is_file())
+
+    def test_unsplash_credits(self):
+        credits = installer.read_json(ROOT / "assets/unsplash.json")
+        paths = {installer.Theme(k).wallpaper_source(w).relative_to(ROOT).as_posix()
+                 for k in installer.THEMES for w in installer.Theme(k).wallpapers}
+        self.assertEqual(paths, {photo["file"] for photo in credits.values()})
+        self.assertEqual(len({photo["photo"] for photo in credits.values()}), 17)
+        for photo in credits.values():
+            self.assertTrue(photo["source"].startswith("https://unsplash.com/photos/"))
+            self.assertTrue(photo["source"].endswith(photo["photo"]))
+            self.assertTrue(photo["photographer"])
+
     def test_wallpaper_only(self):
         with tempfile.TemporaryDirectory() as temp, \
                 patch.object(installer, "DATA", Path(temp)), \
@@ -255,13 +289,13 @@ class ThemeTests(unittest.TestCase):
                         run.assert_any_call("gsettings", "set", "org.gnome.desktop.background",
                                             setting, run.call_args.args[-1])
                     run.reset_mock()
-            images = list((Path(temp) / "neon-haze-2049").glob("*.png"))
-            self.assertEqual(len(images), 11)
+            images = list((Path(temp) / "neon-haze-2049").glob("*.jpg"))
+            self.assertEqual(len(images), 17)
             jpg = Path(temp) / "neon-haze-2049/cyberpunk.jpg"
             self.assertEqual(jpg.read_bytes(), (ROOT / "assets/cyberpunk.jpg").read_bytes())
             self.assertEqual(jpg.read_bytes()[:3], b"\xff\xd8\xff")
-            self.assertEqual((Path(temp) / "neon-haze-2049/neon-haze-noir-original.png").read_bytes(),
-                             (ROOT / "assets/wallpaper.png").read_bytes())
+            self.assertEqual((Path(temp) / "neon-haze-2049/neon-haze-noir-original.jpg").read_bytes(),
+                             (ROOT / "assets/wallpaper.jpg").read_bytes())
             for image in images:
                 with image.open("rb") as stream:
-                    self.assertEqual(stream.read(8), b"\x89PNG\r\n\x1a\n")
+                    self.assertEqual(stream.read(3), b"\xff\xd8\xff")

@@ -1,0 +1,74 @@
+{
+  "manifest_version": 3,
+  "name": "Mist Grove",
+  "version": "1.0.0",
+  "description": "Mist Grove for Chromium.",
+  "theme": {
+    "colors": {
+      "frame": [
+        17,
+        28,
+        24
+      ],
+      "frame_inactive": [
+        20,
+        31,
+        26
+      ],
+      "toolbar": [
+        22,
+        33,
+        28
+      ],
+      "tab_text": [
+        161,
+        198,
+        151
+      ],
+      "tab_background_text": [
+        248,
+        250,
+        246
+      ],
+      "bookmark_text": [
+        248,
+        250,
+        246
+      ],
+      "ntp_background": [
+        11,
+        18,
+        16
+      ],
+      "ntp_text": [
+        248,
+        250,
+        246
+      ],
+      "ntp_link": [
+        215,
+        229,
+        203
+      ],
+      "button_background": [
+        29,
+        42,
+        34
+      ],
+      "omnibox_background": [
+        11,
+        18,
+        16
+      ],
+      "omnibox_text": [
+        248,
+        250,
+        246
+      ]
+    },
+    "properties": {
+      "ntp_background_alignment": "center",
+      "ntp_background_repeat": "no-repeat"
+    }
+  }
+}

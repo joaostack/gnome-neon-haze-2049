@@ -1,0 +1,104 @@
+{
+  "classic": {
+    "photographer": "Pema G. Lama",
+    "source": "https://unsplash.com/photos/people-walking-on-street-during-night-time-Lfh0wUAJXpA",
+    "photo": "Lfh0wUAJXpA",
+    "file": "assets/cyberpunk.jpg"
+  },
+  "monsoon": {
+    "photographer": "Nicolas Caetano",
+    "source": "https://unsplash.com/photos/a-woman-walking-down-a-street-holding-an-umbrella-zgfysCfy0zg",
+    "photo": "zgfysCfy0zg",
+    "file": "assets/wallpapers/monsoon.jpg"
+  },
+  "eclipse": {
+    "photographer": "Mykyta Kravčenko",
+    "source": "https://unsplash.com/photos/city-skyline-silhouette-at-sunset-over-water-6oImh1AIAnU",
+    "photo": "6oImh1AIAnU",
+    "file": "assets/wallpapers/eclipse.jpg"
+  },
+  "original": {
+    "photographer": "kevin laminto",
+    "source": "https://unsplash.com/photos/people-walking-on-walkway-during-nighttime-7PqRZK6rbaE",
+    "photo": "7PqRZK6rbaE",
+    "file": "assets/wallpaper.jpg"
+  },
+  "matrix": {
+    "photographer": "Kendal",
+    "source": "https://unsplash.com/photos/green-ferns-on-a-black-background-hnysCJrPpkc",
+    "photo": "hnysCJrPpkc",
+    "file": "themes/matrix/assets/wallpaper.jpg"
+  },
+  "relay": {
+    "photographer": "Pawel Czerwinski",
+    "source": "https://unsplash.com/photos/a-blurry-photo-of-a-black-and-green-background-RmMCdS-Nh74",
+    "photo": "RmMCdS-Nh74",
+    "file": "themes/matrix/assets/wallpapers/relay.jpg"
+  },
+  "signal": {
+    "photographer": "v2osk",
+    "source": "https://unsplash.com/photos/green-aurora-borealis-over-glacial-lagoon-WNS__aBJjl4",
+    "photo": "WNS__aBJjl4",
+    "file": "themes/matrix/assets/wallpapers/signal.jpg"
+  },
+  "arctic": {
+    "photographer": "Ryan Zi",
+    "source": "https://unsplash.com/photos/calm-body-of-water-SWTJFJfF-dQ",
+    "photo": "SWTJFJfF-dQ",
+    "file": "themes/arctic/assets/wallpaper.jpg"
+  },
+  "sakura": {
+    "photographer": "Fabio Montello",
+    "source": "https://unsplash.com/photos/pagoda-with-mount-fuji-and-cherry-blossoms-Y0A9rXbn4x0",
+    "photo": "Y0A9rXbn4x0",
+    "file": "themes/sakura/assets/wallpaper.jpg"
+  },
+  "violet": {
+    "photographer": "Joshua Woroniecki",
+    "source": "https://unsplash.com/photos/green-trees-under-starry-night-3mXIZP6_6zY",
+    "photo": "3mXIZP6_6zY",
+    "file": "themes/violet/assets/wallpaper.jpg"
+  },
+  "ember": {
+    "photographer": "Ása Steinarsdóttir",
+    "source": "https://unsplash.com/photos/black-and-brown-rock-formation-_xmAPHUXXiU",
+    "photo": "_xmAPHUXXiU",
+    "file": "themes/ember/assets/wallpaper.jpg"
+  },
+  "abyss": {
+    "photographer": "James Jeremy Beckers",
+    "source": "https://unsplash.com/photos/a-bunch-of-jellyfish-floating-in-the-water-ZaTMO1BFvkc",
+    "photo": "ZaTMO1BFvkc",
+    "file": "themes/abyss/assets/wallpaper.jpg"
+  },
+  "dune": {
+    "photographer": "Mikk Tõnissoo",
+    "source": "https://unsplash.com/photos/black-textile-PWf-Dr2qpOo",
+    "photo": "PWf-Dr2qpOo",
+    "file": "themes/dune/assets/wallpaper.jpg"
+  },
+  "mist": {
+    "photographer": "Kyle Glenn",
+    "source": "https://unsplash.com/photos/green-leafed-pine-trees-SrASYZZpyjw",
+    "photo": "SrASYZZpyjw",
+    "file": "themes/mist/assets/wallpaper.jpg"
+  },
+  "pacific": {
+    "photographer": "Polina Kuzovkova",
+    "source": "https://unsplash.com/photos/ocean-waves-crashing-on-shore-during-daytime-0-FBo3a8ytU",
+    "photo": "0-FBo3a8ytU",
+    "file": "themes/pacific/assets/wallpaper.jpg"
+  },
+  "lunar": {
+    "photographer": "Pascal Debrunner",
+    "source": "https://unsplash.com/photos/milky-way-and-mountains-reflected-in-a-serene-lake-HUYPJupBvwE",
+    "photo": "HUYPJupBvwE",
+    "file": "themes/lunar/assets/wallpaper.jpg"
+  },
+  "tokyo": {
+    "photographer": "Jezael Melgoza",
+    "source": "https://unsplash.com/photos/people-walking-between-city-building-_noSmX8Kgoo",
+    "photo": "_noSmX8Kgoo",
+    "file": "themes/tokyo/assets/wallpaper.jpg"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "dune-afterglow",
+  "displayName": "Dune Afterglow",
+  "description": "Dune Afterglow color theme for VS Code.",
+  "version": "0.0.1",
+  "publisher": "jarvis",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Themes"
+  ],
+  "contributes": {
+    "themes": [
+      {
+        "label": "Dune Afterglow",
+        "uiTheme": "vs-dark",
+        "path": "./themes/dune-afterglow-color-theme.json"
+      }
+    ]
+  },
+  "license": "MIT"
+}

@@ -17,7 +17,7 @@ Original desktop concept by **Jarvis (OpenAI)** for **@joaostack**.
 ## Choose a theme
 
 Run `bash install.sh` in a terminal. Press **Enter** or **1** for the original
-Neon Haze Noir. Choose **2–7** for the other themes, **0** for cleanup or
+Neon Haze Noir. Choose **2–12** for the other themes, **b** for user backups, **0** for cleanup or
 **q** to quit. The installer shows color swatches in compatible terminals.
 Use `NO_COLOR=1 bash install.sh` to disable colors.
 
@@ -30,8 +30,13 @@ Use `NO_COLOR=1 bash install.sh` to disable colors.
 | 5 | Violet Orbit | Violet | `violet` |
 | 6 | Ember Core | Red | `ember` |
 | 7 | Abyss Tide | Teal | `abyss` |
+| 8 | Dune Afterglow | Orange | `dune` |
+| 9 | Mist Grove | Green | `mist` |
+| 10 | Pacific Crest | Teal | `pacific` |
+| 11 | Lunar Lake | Violet | `lunar` |
+| 12 | Tokyo Bloom | Pink | `tokyo` |
 
-All seven use a 48 px dock, a matching cursor and Papirus-Dark application icons.
+All twelve use a 48 px dock, a matching cursor and Papirus-Dark application icons.
 They also share a fully transparent top bar with rounded, tinted indicator
 capsules, a blurred dock using Dash to Dock's built-in theme, and 90% Ptyxis
 background opacity. Application blur is limited to Ptyxis, not all windows.
@@ -47,12 +52,20 @@ To update just the classic icon set, run `bash install.sh --theme classic --icon
 
 | Arctic Pulse | Sakura Dusk | Violet Orbit |
 | --- | --- | --- |
-| ![Aurora](themes/arctic/assets/wallpaper.png) | ![Cherry blossoms](themes/sakura/assets/wallpaper.png) | ![Orbit](themes/violet/assets/wallpaper.png) |
+| ![Snowy peaks](themes/arctic/assets/wallpaper.jpg) | ![Cherry blossoms](themes/sakura/assets/wallpaper.jpg) | ![Stars over pines](themes/violet/assets/wallpaper.jpg) |
 
 | Ember Core | Abyss Tide |
 | --- | --- |
-| ![Lava](themes/ember/assets/wallpaper.png) | ![Jellyfish](themes/abyss/assets/wallpaper.png) |
+| ![Lava](themes/ember/assets/wallpaper.jpg) | ![Jellyfish](themes/abyss/assets/wallpaper.jpg) |
 
+
+| Dune Afterglow | Mist Grove | Pacific Crest |
+| --- | --- | --- |
+| ![Dunes](themes/dune/assets/wallpaper.jpg) | ![Pines](themes/mist/assets/wallpaper.jpg) | ![Surf](themes/pacific/assets/wallpaper.jpg) |
+
+| Lunar Lake | Tokyo Bloom |
+| --- | --- |
+| ![Milky Way](themes/lunar/assets/wallpaper.jpg) | ![Tokyo](themes/tokyo/assets/wallpaper.jpg) |
 
 Without a terminal the installer defaults to classic. To switch back, rerun
 the installer with the other choice. Reload the unpacked Chromium theme if needed.
@@ -67,7 +80,7 @@ bash install.sh --theme matrix --icons-only
 bash install.sh --theme arctic --dev-only
 ```
 
-All seven themes generate matching Starship, Neovim and Fastfetch colors.
+All twelve themes generate matching Starship, Neovim and Fastfetch colors.
 Full installs and `--dev-only` install missing Git, Zsh, Starship, eza, Oh My Zsh,
 zsh-autosuggestions and zsh-syntax-highlighting. Neovim and Fastfetch are themed
 without installing their executables. Start Zsh with `exec zsh`. The login shell
@@ -86,33 +99,33 @@ to override automatic transparency.
 The installer uses `STARSHIP_CONFIG` or the default `starship.toml`, and
 `fastfetch/config.jsonc` under the XDG config directory. It recolors existing
 Neon Haze layouts and installs a default layout for other configurations.
-The first originals are saved under `$XDG_STATE_HOME/neon-haze-2049/developer`
+With backups enabled, the first originals are saved under `$XDG_STATE_HOME/neon-haze-2049/developer`
 (default `~/.local/state/neon-haze-2049/developer`). Uninstall restores them.
 Locally edited files are left untouched on subsequent runs and uninstall.
 
-**Matrix Black** uses a matte graphite desktop, green digital rain, a
+**Matrix Black** uses a matte graphite desktop, dark green fern leaves, a
 48 px dock, a transparent panel with dark indicator capsules, green Astra Monitor indicators, Papirus-Dark icons with green folders,
 a phosphor-green Matrix Black cursor with a graphite outline,
 and matching GTK, Ptyxis, VS Code and browser palettes. The optional GDM setup
 uses the Matrix wallpaper and green accent with the shared logo.
 
-![Matrix Black wallpaper](themes/matrix/assets/wallpaper.png)
+![Matrix Black wallpaper](themes/matrix/assets/wallpaper.jpg)
 
 ## Wallpaper gallery
 
-Neon Haze Noir defaults to the Cyberpunk wallpaper shown in the desktop preview.
+All 17 Unsplash photos are included locally at 3840 × 2160. The desktop screenshot shows the older release.
 Press **Enter** for the default, or select another wallpaper from the gallery.
-The original Noir artwork remains available as **Original**. Matrix has three
+The **Original** option now selects a neon street scene. Matrix has three
 wallpapers; the other themes keep their dedicated artwork. An explicit
 `--theme` uses that theme's default unless you specify `--wallpaper`. The optional
 GDM install uses the same image.
 
 | Neon Haze Noir | Matrix Black |
 | --- | --- |
-| 1 · Cyberpunk ![Cyberpunk wallpaper](assets/cyberpunk.jpg) | 1 · Matrix ![Matrix Black](themes/matrix/assets/wallpaper.png) |
-| 2 · Monsoon ![Rain over the city](assets/wallpapers/monsoon.png) | 2 · Relay ![Green portal](themes/matrix/assets/wallpapers/relay.png) |
-| 3 · Eclipse ![Amber skyline](assets/wallpapers/eclipse.png) | 3 · Signal ![Green wireframe ridges](themes/matrix/assets/wallpapers/signal.png) |
-| 4 · Original ![Original Noir artwork](assets/wallpaper.png) | |
+| 1 · Cyberpunk ![Cyberpunk wallpaper](assets/cyberpunk.jpg) | 1 · Matrix ![Matrix Black](themes/matrix/assets/wallpaper.jpg) |
+| 2 · Monsoon ![Rain over the city](assets/wallpapers/monsoon.jpg) | 2 · Relay ![Green light](themes/matrix/assets/wallpapers/relay.jpg) |
+| 3 · Eclipse ![Amber skyline](assets/wallpapers/eclipse.jpg) | 3 · Signal ![Aurora](themes/matrix/assets/wallpapers/signal.jpg) |
+| 4 · Original ![Neon street](assets/wallpaper.jpg) | |
 
 To change just the desktop wallpaper, run `bash install.sh --wallpaper-only`
 or select it directly:
@@ -128,8 +141,8 @@ bash install.sh --theme matrix --wallpaper signal --wallpaper-only
 
 | Component | Configuration |
 |---|---|
-| GNOME | Space Grotesk Medium, orange accent, dark UI, Papirus-Dark with orange folders, amber Adwaita-derived cursor |
-| Shell | Dash to Dock (48 px), transparent top bar with rounded indicator capsules, integrated dock theme with blur, Astra Monitor (CPU/GPU/RAM in amber/cyan/pink) |
+| GNOME | Space Grotesk Medium 11 pt for the interface and document text, orange accent, dark UI, Papirus-Dark with orange folders, amber Adwaita-derived cursor |
+| Shell | Dash to Dock (48 px), transparent top bar with rounded indicator capsules, integrated dock theme with blur, Astra Monitor (Space Grotesk 11 pt, CPU/GPU/RAM in amber/cyan/pink) |
 | Extensions | Inventory of 14 enabled extensions and their portable dconf settings |
 | GTK 3 / 4, libadwaita | Rewaita dark preset, rounded corners, amber accents |
 | Flatpak | Read-only access to six theme CSS files; Rewaita alone can write them; Qt Adwaita-Dark for FMIT if installed |
@@ -215,7 +228,7 @@ assets/
   icons.tar.gz  licensed icon and cursor snapshots (no icon cache)
   cyberpunk.jpg   default Noir wallpaper
   desktop-preview.png  actual Fedora desktop
-  wallpaper.png   original Noir wallpaper
+  wallpaper.jpg   alternate Noir wallpaper
   gdm-logo.png
 config/
   appearance.json
@@ -240,7 +253,7 @@ bash install.sh --uninstall
 
 Type **LIMPAR** in the terminal to proceed. Enter or Ctrl+C cancels at the
 confirmation. Close themed apps first, then sign out and back in afterwards.
-This removes all seven theme variants from the active desktop. GNOME uses your
+This removes all twelve theme variants from the active desktop. GNOME uses your
 distribution's defaults for interface, fonts, icons, cursor and wallpaper.
 
 - The cleanup resets selected dconf keys, including bundled extension preferences
@@ -260,7 +273,24 @@ distribution's defaults for interface, fonts, icons, cursor and wallpaper.
 
 ## Backups, scope and tests
 
-Every install creates a timestamped backup under
+Backups are enabled by default. Use these options separately.
+
+```bash
+bash install.sh --theme dune --no-backup
+bash install.sh --clean-backups --dry-run
+bash install.sh --clean-backups
+```
+
+`--no-backup` skips new user snapshots, original developer files and GDM
+keyfile copies for this install. Replaced settings may be lost. Existing
+backups stay intact. The installer still records which files it manages.
+
+Menu **b** or `--clean-backups` lists timestamped user backups. Type
+`APAGAR` in a terminal to delete the listed directories. This excludes
+symlinks, unrelated directories, active developer state and system GDM backups.
+Neither cleanup nor uninstall accepts `--no-backup`.
+
+A normal install creates a timestamped backup under
 `~/.local/state/neon-haze-2049/backups/` for changed user files and dconf
 settings. Extension configuration is merged; unrelated enabled extensions are
 preserved. Vitals is disabled in favor of Astra. Machine-specific monitor
@@ -287,7 +317,8 @@ fresh-install visual check on each desktop remains pending.
 ## Credits & licensing
 
 - Original configuration, visuals, palette, theme and script: João / Jarvis (OpenAI). See LICENSE.
-- Desktop preview supplied by @joaostack. Cyberpunk 2077 wallpaper supplied by @joaostack; artwork belongs to its respective rights holders and is not covered by this repository's MIT license.
+- Desktop preview supplied by @joaostack. The previous artwork visible in that screenshot is excluded from the MIT license.
+- The bundled photographs use the [Unsplash License](https://unsplash.com/license). See [photo metadata](assets/unsplash.json) for the local paths and source IDs.
 - [Papirus](https://github.com/PapirusDevelopmentTeam/papirus-icon-theme) at e37bfc3183379430e26bf46769c7e8cd715a8c10. Each bundle includes unmodified folder SVGs under standard icon names, AUTHORS and LICENSE (GPLv3).
 - All seven cursors: recolored Adwaita cursor artwork by the [GNOME Project](https://www.gnome.org/), CC BY-SA 3.0; original shapes, modified colors, original notices included in archive. Modifications distributed under the same CC BY-SA license.
 - [Space Grotesk](https://github.com/floriankarsten/space-grotesk) and [JetBrains Nerd Font](https://github.com/ryanoasis/nerd-fonts) v3.5.1: OFL notices included beside fonts; non-Mono variant intentional.
@@ -295,3 +326,25 @@ fresh-install visual check on each desktop remains pending.
 
 Third-party assets retain their original licenses; the MIT license applies
 only to original code and configuration, not third-party artwork/fonts.
+
+## Unsplash photographers
+
+| Wallpaper | Photo credit |
+| --- | --- |
+| `classic` | [Pema G. Lama](https://unsplash.com/photos/people-walking-on-street-during-night-time-Lfh0wUAJXpA) |
+| `monsoon` | [Nicolas Caetano](https://unsplash.com/photos/a-woman-walking-down-a-street-holding-an-umbrella-zgfysCfy0zg) |
+| `eclipse` | [Mykyta Kravčenko](https://unsplash.com/photos/city-skyline-silhouette-at-sunset-over-water-6oImh1AIAnU) |
+| `original` | [kevin laminto](https://unsplash.com/photos/people-walking-on-walkway-during-nighttime-7PqRZK6rbaE) |
+| `matrix` | [Kendal](https://unsplash.com/photos/green-ferns-on-a-black-background-hnysCJrPpkc) |
+| `relay` | [Pawel Czerwinski](https://unsplash.com/photos/a-blurry-photo-of-a-black-and-green-background-RmMCdS-Nh74) |
+| `signal` | [v2osk](https://unsplash.com/photos/green-aurora-borealis-over-glacial-lagoon-WNS__aBJjl4) |
+| `arctic` | [Ryan Zi](https://unsplash.com/photos/calm-body-of-water-SWTJFJfF-dQ) |
+| `sakura` | [Fabio Montello](https://unsplash.com/photos/pagoda-with-mount-fuji-and-cherry-blossoms-Y0A9rXbn4x0) |
+| `violet` | [Joshua Woroniecki](https://unsplash.com/photos/green-trees-under-starry-night-3mXIZP6_6zY) |
+| `ember` | [Ása Steinarsdóttir](https://unsplash.com/photos/black-and-brown-rock-formation-_xmAPHUXXiU) |
+| `abyss` | [James Jeremy Beckers](https://unsplash.com/photos/a-bunch-of-jellyfish-floating-in-the-water-ZaTMO1BFvkc) |
+| `dune` | [Mikk Tõnissoo](https://unsplash.com/photos/black-textile-PWf-Dr2qpOo) |
+| `mist` | [Kyle Glenn](https://unsplash.com/photos/green-leafed-pine-trees-SrASYZZpyjw) |
+| `pacific` | [Polina Kuzovkova](https://unsplash.com/photos/ocean-waves-crashing-on-shore-during-daytime-0-FBo3a8ytU) |
+| `lunar` | [Pascal Debrunner](https://unsplash.com/photos/milky-way-and-mountains-reflected-in-a-serene-lake-HUYPJupBvwE) |
+| `tokyo` | [Jezael Melgoza](https://unsplash.com/photos/people-walking-between-city-building-_noSmX8Kgoo) |

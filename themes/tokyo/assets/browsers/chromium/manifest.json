@@ -1,0 +1,74 @@
+{
+  "manifest_version": 3,
+  "name": "Tokyo Bloom",
+  "version": "1.0.0",
+  "description": "Tokyo Bloom for Chromium.",
+  "theme": {
+    "colors": {
+      "frame": [
+        33,
+        15,
+        34
+      ],
+      "frame_inactive": [
+        37,
+        17,
+        37
+      ],
+      "toolbar": [
+        40,
+        18,
+        39
+      ],
+      "tab_text": [
+        255,
+        116,
+        185
+      ],
+      "tab_background_text": [
+        230,
+        251,
+        255
+      ],
+      "bookmark_text": [
+        230,
+        251,
+        255
+      ],
+      "ntp_background": [
+        21,
+        10,
+        22
+      ],
+      "ntp_text": [
+        230,
+        251,
+        255
+      ],
+      "ntp_link": [
+        117,
+        234,
+        255
+      ],
+      "button_background": [
+        51,
+        23,
+        46
+      ],
+      "omnibox_background": [
+        21,
+        10,
+        22
+      ],
+      "omnibox_text": [
+        230,
+        251,
+        255
+      ]
+    },
+    "properties": {
+      "ntp_background_alignment": "center",
+      "ntp_background_repeat": "no-repeat"
+    }
+  }
+}

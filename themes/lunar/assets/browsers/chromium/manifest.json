@@ -1,0 +1,74 @@
+{
+  "manifest_version": 3,
+  "name": "Lunar Lake",
+  "version": "1.0.0",
+  "description": "Lunar Lake for Chromium.",
+  "theme": {
+    "colors": {
+      "frame": [
+        21,
+        22,
+        38
+      ],
+      "frame_inactive": [
+        24,
+        25,
+        42
+      ],
+      "toolbar": [
+        26,
+        27,
+        45
+      ],
+      "tab_text": [
+        183,
+        175,
+        255
+      ],
+      "tab_background_text": [
+        255,
+        246,
+        243
+      ],
+      "bookmark_text": [
+        255,
+        246,
+        243
+      ],
+      "ntp_background": [
+        14,
+        14,
+        25
+      ],
+      "ntp_text": [
+        255,
+        246,
+        243
+      ],
+      "ntp_link": [
+        255,
+        204,
+        186
+      ],
+      "button_background": [
+        34,
+        35,
+        56
+      ],
+      "omnibox_background": [
+        14,
+        14,
+        25
+      ],
+      "omnibox_text": [
+        255,
+        246,
+        243
+      ]
+    },
+    "properties": {
+      "ntp_background_alignment": "center",
+      "ntp_background_repeat": "no-repeat"
+    }
+  }
+}

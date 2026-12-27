@@ -1,0 +1,24 @@
+/* Dune Afterglow - Firefox chrome only; no web content styling. */
+:root {
+  --toolbar-bgcolor: #2b1a17 !important;
+  --toolbar-color: #fff9f4 !important;
+  --lwt-accent-color: #241514 !important;
+  --lwt-text-color: #fff9f4 !important;
+  --toolbar-field-background-color: #170e0d !important;
+  --toolbar-field-color: #fff9f4 !important;
+  --toolbar-field-focus-background-color: #36211c !important;
+  --toolbar-field-focus-color: #fff9f4 !important;
+  --toolbar-field-focus-border-color: #ffab72 !important;
+  --toolbarbutton-icon-fill: #fff9f4 !important;
+  --toolbarbutton-hover-background: #4f3327 !important;
+  --toolbarbutton-active-background: #5a3a2b !important;
+  --tab-selected-bgcolor: #36211c !important;
+  --tab-selected-textcolor: #ffab72 !important;
+  --panel-background: #2f1d19 !important;
+  --panel-color: #fff9f4 !important;
+  --panel-border-color: #4f3327 !important;
+}
+#navigator-toolbox { background-color: #241514 !important; color: #fff9f4 !important; }
+.tab-background[selected] { background-color: #36211c !important; border-radius: 8px !important; }
+.tabbrowser-tab[selected] .tab-label { color: #ffab72 !important; }
+#urlbar-background { border-radius: 8px !important; }

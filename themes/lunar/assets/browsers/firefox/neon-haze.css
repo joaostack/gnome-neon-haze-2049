@@ -1,0 +1,24 @@
+/* Lunar Lake - Firefox chrome only; no web content styling. */
+:root {
+  --toolbar-bgcolor: #1a1b2d !important;
+  --toolbar-color: #fff6f3 !important;
+  --lwt-accent-color: #151626 !important;
+  --lwt-text-color: #fff6f3 !important;
+  --toolbar-field-background-color: #0e0e19 !important;
+  --toolbar-field-color: #fff6f3 !important;
+  --toolbar-field-focus-background-color: #222338 !important;
+  --toolbar-field-focus-color: #fff6f3 !important;
+  --toolbar-field-focus-border-color: #b7afff !important;
+  --toolbarbutton-icon-fill: #fff6f3 !important;
+  --toolbarbutton-hover-background: #353451 !important;
+  --toolbarbutton-active-background: #3d3c5c !important;
+  --tab-selected-bgcolor: #222338 !important;
+  --tab-selected-textcolor: #b7afff !important;
+  --panel-background: #1d1e31 !important;
+  --panel-color: #fff6f3 !important;
+  --panel-border-color: #353451 !important;
+}
+#navigator-toolbox { background-color: #151626 !important; color: #fff6f3 !important; }
+.tab-background[selected] { background-color: #222338 !important; border-radius: 8px !important; }
+.tabbrowser-tab[selected] .tab-label { color: #b7afff !important; }
+#urlbar-background { border-radius: 8px !important; }

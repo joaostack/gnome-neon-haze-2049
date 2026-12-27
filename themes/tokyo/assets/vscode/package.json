@@ -1,0 +1,23 @@
+{
+  "name": "tokyo-bloom",
+  "displayName": "Tokyo Bloom",
+  "description": "Tokyo Bloom color theme for VS Code.",
+  "version": "0.0.1",
+  "publisher": "jarvis",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Themes"
+  ],
+  "contributes": {
+    "themes": [
+      {
+        "label": "Tokyo Bloom",
+        "uiTheme": "vs-dark",
+        "path": "./themes/tokyo-bloom-color-theme.json"
+      }
+    ]
+  },
+  "license": "MIT"
+}

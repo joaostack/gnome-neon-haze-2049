@@ -1,0 +1,24 @@
+/* Pacific Crest - Firefox chrome only; no web content styling. */
+:root {
+  --toolbar-bgcolor: #0c272d !important;
+  --toolbar-color: #fff5ea !important;
+  --lwt-accent-color: #092128 !important;
+  --lwt-text-color: #fff5ea !important;
+  --toolbar-field-background-color: #06151a !important;
+  --toolbar-field-color: #fff5ea !important;
+  --toolbar-field-focus-background-color: #113036 !important;
+  --toolbar-field-focus-color: #fff5ea !important;
+  --toolbar-field-focus-border-color: #64dbce !important;
+  --toolbarbutton-icon-fill: #fff5ea !important;
+  --toolbarbutton-hover-background: #1b4649 !important;
+  --toolbarbutton-active-background: #204f51 !important;
+  --tab-selected-bgcolor: #113036 !important;
+  --tab-selected-textcolor: #64dbce !important;
+  --panel-background: #0e2a30 !important;
+  --panel-color: #fff5ea !important;
+  --panel-border-color: #1b4649 !important;
+}
+#navigator-toolbox { background-color: #092128 !important; color: #fff5ea !important; }
+.tab-background[selected] { background-color: #113036 !important; border-radius: 8px !important; }
+.tabbrowser-tab[selected] .tab-label { color: #64dbce !important; }
+#urlbar-background { border-radius: 8px !important; }
