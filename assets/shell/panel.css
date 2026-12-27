@@ -23,6 +23,7 @@
     margin: 2px 2px;
 }
 
+@VARIANT@
 #panel .panel-button.clock-display {
     background-color: transparent !important;
     border: none;

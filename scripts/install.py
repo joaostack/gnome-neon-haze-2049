@@ -17,7 +17,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-from scripts import shell_setup
+from scripts import panels, shell_setup
 from scripts.catalog import ASSETS, CONFIG, ICON_SOURCES, THEMES, Theme
 from scripts.render import (
     developer_palette,  # noqa: F401 - public installer API
@@ -46,63 +46,10 @@ def colored(text, color, bold=False):
     return f"\033[{weight}38;2;{r};{g};{b}m{text}\033[0m"
 
 
-def prompt(label):
-    try:
-        return input(colored(label, "#c7d8ee", True)).strip().lower()
-    except (EOFError, KeyboardInterrupt):
-        raise SystemExit("\nInstallation cancelled.") from None
-
-
-def choose_theme(requested, allow_cleanup=True):
-    if requested or not sys.stdin.isatty():
-        return requested or "classic"
-    width = shutil.get_terminal_size().columns
-    rule = colored("─" * min(54, max(12, width - 6)), "#566680")
-    print("\n  " + colored("◢ NEON HAZE", "#ffb86c", True) + colored("  2049", "#77dde0", True))
-    print("  GNOME   /   Papirus-Dark\n  " + rule)
-    options = {}
-    for i, name in enumerate(THEMES, 1):
-        theme = Theme(name)
-        options[str(i)] = name
-        swatch = "".join(colored("██", c) for c in (theme.bg, theme.accent, theme.highlight))
-        title = colored(f"{theme.label:16}", theme.accent, True)
-        detail = f"  {theme.color}" if width >= 46 else ""
-        if i == 1 and width >= 56:
-            detail += "   · default"
-        print(f" {i:2d}  {swatch}  {title}{detail}")
-    print("  " + rule)
-    if allow_cleanup:
-        print(colored("  0  Reset GNOME and remove themes", "#ff818d"))
-        options["0"] = "uninstall"
-        print("  b  Delete user backups")
-        options["b"] = "clean-backups"
-    print("  q  Quit without changes\n")
-    while True:
-        choice = prompt("  Theme [1] › ") or "1"
-        if choice == "q":
-            raise SystemExit(0)
-        if choice in options:
-            return options[choice]
-        print(colored("  Invalid choice. Select a menu number.", "#ff818d"))
-
-
-def choose_wallpaper(theme, requested, interactive):
-    if requested:
-        if requested not in theme.wallpapers:
-            raise ValueError(f"{theme.label}: choose from {', '.join(theme.wallpapers)}")
-        return requested
-    if not interactive or len(theme.wallpapers) == 1:
-        return "default"
-    print(colored(f"\n  {theme.label}  /  Wallpaper", theme.accent, True))
-    for number, name in enumerate(theme.wallpapers, 1):
-        print(f"  {number}  {theme.wallpaper_label(name)}" + (" (default)" if number == 1 else ""))
-    while True:
-        choice = prompt("  Wallpaper [1] › ") or "1"
-        if choice == "q":
-            raise SystemExit(0)
-        if choice in {str(n) for n in range(1, len(theme.wallpapers) + 1)}:
-            return theme.wallpapers[int(choice) - 1]
-        print(colored("  Invalid choice.", "#ff818d"))
+def choose_wallpaper(theme, requested):
+    if requested and requested not in theme.wallpapers:
+        raise ValueError(f"{theme.label}: choose from {', '.join(theme.wallpapers)}")
+    return requested or "default"
 
 
 def install_wallpaper(theme, choice):
@@ -405,31 +352,18 @@ def extension_info(uuid, major):
     return info
 
 
-def panel_theme_name(theme):
-    return f"NeonHaze-2049-Panel-{theme.name}"
+def panel_theme_name(theme, style="capsules"):
+    suffix = "" if style == "capsules" else f"-{style}"
+    return f"NeonHaze-2049-Panel-{theme.name}{suffix}"
 
 
-def panel_rgba(color, alpha):
-    r, g, b = bytes.fromhex(color[1:])
-    return f"rgba({r}, {g}, {b}, {alpha})"
+panel_rgba = panels.rgba
 
 
-def panel_stylesheet(theme):
-    css = (ASSETS / "shell/panel.css").read_text(encoding="utf-8")
-    for token, value in {
-        "@CAPSULE@": panel_rgba(theme.bg, 0.88),
-        "@BORDER@": panel_rgba(theme.accent, 0.28),
-        "@HOVER@": panel_rgba(theme.accent, 0.22),
-        "@ACCENT@": theme.accent,
-    }.items():
-        css = css.replace(token, value)
-    return css
-
-
-def install_panel_theme(theme):
-    name = panel_theme_name(theme)
+def install_panel_theme(theme, style="capsules"):
+    name = panel_theme_name(theme, style)
     folder = DATA / "themes" / name
-    write(folder / "gnome-shell/gnome-shell.css", panel_stylesheet(theme))
+    write(folder / "gnome-shell/gnome-shell.css", panels.stylesheet(theme, style))
     write(folder / PANEL_MARKER, "Managed by Neon Haze 2049\n")
     load_dconf("/org/gnome/shell/extensions/user-theme/", f"[/]\nname='{name}'\n")
     # Blur My Shell draws a separate background behind the entire top bar.
@@ -461,7 +395,7 @@ def enabled_extensions():
     return ast.literal_eval(raw.strip().removeprefix("@as "))
 
 
-def install_extensions(theme):
+def install_extensions(theme, style="capsules"):
     major = re.search(r"\d+", run("gnome-shell", "--version", capture=True).stdout).group()
     wanted = read_json(CONFIG / "extensions.json")
     enabled = []
@@ -494,7 +428,7 @@ def install_extensions(theme):
         source = override if override.exists() else file
         load_dconf(f"/org/gnome/shell/extensions/{file.stem}/", source.read_text())
     if USER_THEME in enabled:
-        install_panel_theme(theme)
+        install_panel_theme(theme, style)
     else:
         print("  User Themes unavailable. Keeping panel blur.")
     # Merge enabled extensions; do not remove unrelated entries.
@@ -657,28 +591,59 @@ def firefox_profiles():
             yield profile
 
 
-def configure_browsers(theme):
-    marker = '@import url("neon-haze.css");'
+FIREFOX_IMPORT = '@import url("neon-haze.css");'
+
+
+def firefox_import(text):
+    """Keep user rules intact and place Neon after Rewaita in the import block."""
+    text = re.sub(r'(?m)^[ \t]*' + re.escape(FIREFOX_IMPORT) + r'[ \t]*(?:\r?\n|$)', '', text)
+    leading = re.match(r'\ufeff?(?:\s*@charset\s+"[^"]+"\s*;)?', text, re.IGNORECASE)
+    pos = leading.end()
+    statement = re.compile(r'(?:\s|/\*.*?\*/)*@import\s+[^;]+;', re.IGNORECASE | re.DOTALL)
+    while match := statement.match(text, pos):
+        pos = match.end()
+    before, after = text[:pos], text[pos:]
+    return before + ("\n" if before else "") + FIREFOX_IMPORT + "\n" + after.lstrip("\r\n")
+
+
+def configure_firefox(theme):
+    count = 0
+    palette = (theme.assets / "browsers/firefox/neon-haze.css").read_text()
+    rules = (ASSETS / "browsers/firefox/toolbar.css").read_text()
     for profile in dict.fromkeys(firefox_profiles()):
         chrome = profile / "chrome"
-        chrome.mkdir(exist_ok=True)
-        put(theme.assets / "browsers/firefox/neon-haze.css", chrome / "neon-haze.css")
         css = chrome / "userChrome.css"
-        text = css.read_text() if css.exists() else ""
-        if marker not in text:
-            charset = re.match(r'\s*@charset\s+"[^"]+"\s*;', text)
-            pos = charset.end() if charset else 0
-            write(css, text[:pos] + "\n" + marker + "\n" + text[pos:])
         js = profile / "user.js"
+        target = chrome / "neon-haze.css"
+        if any(path.is_symlink() for path in (chrome, css, js, target)):
+            print("Skipped redirected Firefox files:", profile.name)
+            continue
         text = js.read_text() if js.exists() else ""
         pref = "toolkit.legacyUserProfileCustomizations.stylesheets"
-        if pref not in text:
+        values = re.findall(r'(?m)^\s*user_pref\s*\(\s*"' + re.escape(pref) + r'"\s*,\s*(true|false)\s*\)', text)
+        if values and values[-1] == "false":
+            print(f"Firefox {profile.name}: user.js disables {pref}. Enable it and retry.")
+            continue
+        write(target, palette + "\n" + rules)
+        original = css.read_text() if css.exists() else ""
+        updated = firefox_import(original)
+        if updated != original:
+            write(css, updated)
+        if not values:
             write(js, text.rstrip() + '\nuser_pref("' + pref + '", true);\n')
-        elif re.search(r'"'+re.escape(pref)+r'"\s*,\s*false', text):
-            print("Firefox explicitly disables userChrome; enable it manually if desired.")
+        count += 1
+    if count:
+        print(f"Firefox: updated {count} profile(s). Fully quit Firefox and reopen it.")
+    else:
+        print("No Firefox profiles updated. Check about:profiles and user.js.")
+    return count
+
+
+def configure_browsers(theme):
+    configure_firefox(theme)
     dest = DATA / "neon-haze-2049/chromium"
     put(theme.assets / "browsers/chromium/manifest.json", dest / "manifest.json")
-    print("Firefox appearance staged. Chrome/Chromium: choose Load unpacked in chrome://extensions and select", dest)
+    print("Chrome/Chromium: choose Load unpacked in chrome://extensions and select", dest)
 
 
 def configure_gdm(theme, wallpaper):
@@ -842,9 +807,10 @@ def clean_assets():
     icons = DATA / "icons"
     archive_theme_file(DATA / "org.gnome.Ptyxis/palettes/NeonHaze-2049.palette")
     for theme in map(Theme, THEMES):
-        panel = DATA / "themes" / panel_theme_name(theme)
-        if (panel / PANEL_MARKER).is_file():
-            archive_theme_file(panel)
+        for style in panels.STYLES:
+            panel = DATA / "themes" / panel_theme_name(theme, style)
+            if (panel / PANEL_MARKER).is_file():
+                archive_theme_file(panel)
         interface = read_json(theme.config / "appearance.json")["org.gnome.desktop.interface"]
         variant = icons / ast.literal_eval(interface["icon-theme"])
         if (variant / ICON_MARKER).is_file():
@@ -894,7 +860,7 @@ def clean_gdm():
     run("sudo", "dconf", "update")
 
 
-def uninstall(dry_run):
+def uninstall(dry_run, *, prompt=None):
     print("Reset GNOME appearance, fonts, icons, cursor, wallpaper and Ptyxis.")
     print("Disable bundled extensions and archive those recorded as installed by Neon.")
     print("Remove GTK, Firefox, Chromium, Starship, Fastfetch, Neovim and VS Code themes. Keep unrelated settings.")
@@ -908,7 +874,7 @@ def uninstall(dry_run):
     if not sys.stdin.isatty():
         raise SystemExit("Confirm uninstallation in a terminal.")
     try:
-        answer = input("Type UNINSTALL to confirm or press Enter to cancel: ").strip()
+        answer = (prompt or input)("Type UNINSTALL to confirm or press Enter to cancel: ").strip()
     except (EOFError, KeyboardInterrupt):
         answer = ""
     if answer != "UNINSTALL":
@@ -944,7 +910,7 @@ def clean_vscode():
                     print("Could not uninstall VS Code theme:", name)
 
 
-def clean_backups(dry_run):
+def clean_backups(dry_run, *, prompt=None):
     root = STATE / "neon-haze-2049/backups"
     from scripts.snapshots import entries
     try:
@@ -960,7 +926,7 @@ def clean_backups(dry_run):
     if os.geteuid() == 0 or not sys.stdin.isatty():
         raise SystemExit("Confirm cleanup in a terminal as a normal user.")
     try:
-        answer = input("Type DELETE to delete the listed backups: ")
+        answer = (prompt or input)("Type DELETE to delete the listed backups: ")
     except (EOFError, KeyboardInterrupt):
         answer = ""
     if answer.strip() != "DELETE":
@@ -972,7 +938,7 @@ def clean_backups(dry_run):
 
 
 def install(theme, choice, *, mode="full", dry_run=False, no_backup=False,
-            gdm=False, skip_browsers=False):
+            gdm=False, skip_browsers=False, style="capsules"):
     """Apply a plan validated by the neon command."""
     global BACKUP
     previous = BACKUP
@@ -980,12 +946,12 @@ def install(theme, choice, *, mode="full", dry_run=False, no_backup=False,
         if no_backup:
             print("WARNING: Backups disabled. Overwritten settings may be lost.")
             BACKUP = None
-        _execute(theme, choice, mode, dry_run, gdm, skip_browsers)
+        _execute(theme, choice, mode, dry_run, gdm, skip_browsers, style)
     finally:
         BACKUP = previous
 
 
-def _execute(theme, choice, mode, dry_run, gdm, skip_browsers):
+def _execute(theme, choice, mode, dry_run, gdm, skip_browsers, style):
     partial = mode != "full"
     if mode in ("full", "wallpaper"):
         print("  Wallpaper ·", theme.wallpaper_label(choice))
@@ -995,6 +961,7 @@ def _execute(theme, choice, mode, dry_run, gdm, skip_browsers):
             "Browsers" if mode == "browsers" else "Full install")
     print(colored(f"  ◆ {theme.label}  /  {plan}", theme.accent, True))
     if not partial:
+        print("  Top bar ·", panels.STYLES[style])
         print("  GNOME · GTK · Flatpak · Ptyxis · VS Code · Starship · Fastfetch · Neovim" +
               ("" if skip_browsers else " · Browsers"))
     def step(title, action, *params):
@@ -1033,7 +1000,7 @@ def _execute(theme, choice, mode, dry_run, gdm, skip_browsers):
         wallpaper = install_wallpaper(theme, choice)
         step("Configuring GTK and Flatpak", install_rewaita, theme)
         step("Applying GNOME appearance", apply_appearance, wallpaper, theme)
-        step("Configuring extensions", install_extensions, theme)
+        step("Configuring extensions", install_extensions, theme, style)
         step("Configuring VS Code", configure_vscode, theme)
         step("Configuring Starship, Fastfetch and Neovim", configure_developer, theme)
         if not skip_browsers:

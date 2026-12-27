@@ -99,7 +99,7 @@ def dconf_plan(folder):
                 yield path + prefix + key, old
 
 
-def restore(identifier, dry_run):
+def restore(identifier, dry_run, *, prompt=None):
     available = {path.name: path for path in entries(app.STATE)}
     if identifier not in available:
         raise ValueError("Unknown backup. Run neon backup --list.")
@@ -126,7 +126,7 @@ def restore(identifier, dry_run):
         return
     if not sys.stdin.isatty() or os.geteuid() == 0:
         raise ValueError("Confirm restore in a terminal as a normal user.")
-    if input("Type RESTORE to confirm: ").strip() != "RESTORE":
+    if (prompt or input)("Type RESTORE to confirm: ").strip() != "RESTORE":
         print("Cancelled.")
         return
     create()

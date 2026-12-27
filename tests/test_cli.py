@@ -115,12 +115,12 @@ class CliTests(unittest.TestCase):
 class PickerTests(unittest.IsolatedAsyncioTestCase):
     def picker(self, **kwargs):
         try:
-            from scripts.tui import ThemePicker
+            from scripts.tui import Neon
         except ModuleNotFoundError as error:
             if error.name != "textual":
                 raise
             self.skipTest("Optional Textual dependency missing")
-        return ThemePicker(**kwargs)
+        return Neon(**kwargs)
 
     async def test_search_and_dry_run(self):
         picker = self.picker(dry_run=True)
@@ -129,9 +129,12 @@ class PickerTests(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(picker.query_one("#apply").disabled)
             await pilot.press("backspace", "backspace", "o", "x", "enter")
             self.assertEqual(picker.names, ["oxford"])
-            self.assertEqual(str(picker.query_one("#apply").label), "Preview changes")
             await pilot.press("enter", "enter")
-        self.assertEqual(picker.return_value, "oxford")
+            self.assertEqual(picker.screen.theme.name, "oxford")
+            await pilot.click("#review")
+            await picker.workers.wait_for_complete()
+            self.assertFalse(picker.screen.query_one("#confirm").display)
+            self.assertIn("Oxford Ink", str(picker.screen.query_one("#output").content))
 
     async def test_cancel(self):
         picker = self.picker()
@@ -143,5 +146,61 @@ class PickerTests(unittest.IsolatedAsyncioTestCase):
         picker = self.picker()
         async with picker.run_test() as pilot:
             await pilot.press("down", "enter", "enter")
+            self.assertEqual(picker.screen.arguments()[:2], ["apply", "matrix"])
+            await pilot.press("escape", "f3")
+            parts = picker.screen.query_one("#parts")
+            self.assertGreater(parts.size.height, 3)
+            parts.deselect_all()
+            parts.select("panel")
             await pilot.pause()
-        self.assertEqual(picker.return_value, "matrix")
+            picker.screen.query_one("#bar").value = "halo"
+            self.assertEqual(picker.screen.arguments(), ["customize", "matrix", "--only", "panel", "--top-bar", "halo"])
+
+    async def test_dashboard_actions(self):
+        picker = self.picker(dry_run=True)
+        async with picker.run_test() as pilot:
+            for key, section in (("f2", "install"), ("f4", "backups"), ("f5", "system"), ("f6", "wallpaper")):
+                await pilot.press(key)
+                self.assertEqual(picker.screen.section, section)
+                if key == "f2":
+                    picker.screen.query_one("#mode").value = "dev"
+                    await pilot.pause()
+                    self.assertEqual(picker.screen.arguments(), ["install", "classic", "--dev-only"])
+                await pilot.press("escape")
+
+    async def test_top_bar_shortcut(self):
+        picker = self.picker(dry_run=True)
+        async with picker.run_test() as pilot:
+            await pilot.press("f3", "enter", "down", "enter", "tab", "enter", "end", "enter")
+            self.assertEqual(picker.screen.arguments(), ["customize", "classic", "--only", "top-bar", "--top-bar", "halo"])
+            await pilot.click("#review")
+            await picker.workers.wait_for_complete()
+            self.assertIn("Halo", str(picker.screen.query_one("#output").content))
+            self.assertFalse(picker.screen.query_one("#confirm").display)
+
+    @unittest.skipIf(os.geteuid() == 0, "Live operations reject root")
+    async def test_firefox_dashboard_isolated(self):
+        picker = self.picker()
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp).resolve()
+            root = home / ".config/mozilla/firefox"
+            chrome = root / "test/chrome"
+            chrome.mkdir(parents=True)
+            (root / "profiles.ini").write_text("[Profile0]\nIsRelative=1\nPath=test\n")
+            (chrome / "userChrome.css").write_text('@import url("rewaita.css");\n')
+            env = {"HOME": str(home), "XDG_CONFIG_HOME": str(home / ".config"),
+                   "XDG_STATE_HOME": str(home / "state"), "XDG_DATA_HOME": str(home / "data")}
+            with patch.dict(os.environ, env):
+                async with picker.run_test() as pilot:
+                    await pilot.press("down", "f3", "enter", "end", "enter")
+                    self.assertEqual(picker.screen.arguments(), ["customize", "matrix", "--only", "firefox"])
+                    await pilot.click("#review")
+                    await picker.workers.wait_for_complete()
+                    self.assertFalse((chrome / "neon-haze.css").exists())
+                    await pilot.click("#confirm")
+                    await picker.workers.wait_for_complete()
+                    self.assertIn(Theme("matrix").accent, (chrome / "neon-haze.css").read_text())
+                    self.assertFalse((home / "data/neon-haze-2049/chromium").exists())
+                    self.assertEqual(len(snapshots.entries(home / "state")), 1)
+                    await pilot.press("escape", "escape", "f5")
+                    self.assertEqual(picker.screen.section, "system")

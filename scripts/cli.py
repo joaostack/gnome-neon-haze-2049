@@ -20,7 +20,7 @@ def parser():
         "customize": "Select components to change", "wallpaper": "Change only the wallpaper",
         "backup": "Create, list or delete backups", "restore": "Restore a backup",
         "doctor": "Check dependencies and assets", "update": "Update the checkout by fast-forward",
-        "uninstall": "Uninstall with confirmation", "tui": "Open the interactive picker",
+        "uninstall": "Uninstall with confirmation", "tui": "Open the Neon dashboard",
     }
     for cmd, desc in descriptions.items():
         sub = commands.add_parser(cmd, help=desc, description=desc)
@@ -29,8 +29,10 @@ def parser():
             sub.add_argument("--wallpaper", metavar="WALLPAPER")
             if cmd != "preview":
                 sub.add_argument("--no-backup", action="store_true")
+        if cmd in ("install", "apply", "customize"):
+            sub.add_argument("--top-bar", choices=app.panels.STYLES)
         if cmd in ("apply", "customize"):
-            sub.add_argument("--only", nargs="+", choices=quick.PARTS, help="Components to apply")
+            sub.add_argument("--only", nargs="+", choices=quick.TARGETS, help="Components to apply")
         if cmd == "preview":
             sub.add_argument("--open", action="store_true", help="Open photo with xdg-open")
         if cmd == "install":
@@ -164,40 +166,30 @@ def dispatch(args):
     if cmd is None or cmd == "tui":
         if not sys.stdin.isatty() or not sys.stdout.isatty():
             return themes()
-        from scripts.picker import pick
-        name = pick(dry_run=getattr(args, "dry_run", False))
-        if name:
-            return quick.apply(Theme(name), quick.PARTS, dry_run=getattr(args, "dry_run", False))
-        return
-    if not args.theme and not sys.stdin.isatty():
-        raise ValueError("Specify a theme. Run neon themes for a list.")
-    menu = cmd == "install" and args.mode == "full" and not (
-        args.gdm or args.skip_browsers or args.wallpaper or args.no_backup)
-    selected = args.theme or app.choose_theme(None, allow_cleanup=menu)
-    if selected == "uninstall":
-        return app.uninstall(args.dry_run)
-    if selected == "clean-backups":
-        return app.clean_backups(args.dry_run)
-    theme = Theme(selected)
-    interactive = (cmd == "wallpaper" or (cmd == "install" and args.mode == "full" and not args.theme))
-    choice = app.choose_wallpaper(theme, args.wallpaper, interactive and sys.stdin.isatty())
+        from scripts.picker import launch
+        return launch(dry_run=getattr(args, "dry_run", False))
+    if not args.theme or (cmd == "customize" and not args.only):
+        if not sys.stdin.isatty() or not sys.stdout.isatty():
+            raise ValueError("Specify a theme and use --only for custom selections.")
+        if any(value for key, value in vars(args).items()
+               if key not in ("command", "dry_run", "theme", "mode")) or getattr(args, "mode", "full") != "full":
+            raise ValueError("Specify a theme and components when passing options.")
+        from scripts.picker import launch
+        return launch(dry_run=getattr(args, "dry_run", False), section=cmd, theme=args.theme)
+    theme = Theme(args.theme)
+    choice = app.choose_wallpaper(theme, args.wallpaper)
     if cmd == "preview":
         return preview(theme, choice, args.open)
     if cmd == "wallpaper":
         return app.install(theme, choice, mode="wallpaper", dry_run=args.dry_run, no_backup=args.no_backup)
     if cmd == "install":
         return app.install(theme, choice, mode=args.mode, dry_run=args.dry_run,
-                           no_backup=args.no_backup, gdm=args.gdm, skip_browsers=args.skip_browsers)
-    parts = args.only
-    if cmd == "customize" and not parts:
-        if not sys.stdin.isatty():
-            raise ValueError("Select components with --only.")
-        for key, desc in quick.PARTS.items():
-            print(f"{key:10} {desc}")
-        parts = input("Space-separated components: ").split()
-        if not parts:
-            return
-    return quick.apply(theme, parts or quick.PARTS, choice, dry_run=args.dry_run, no_backup=args.no_backup)
+                           no_backup=args.no_backup, gdm=args.gdm, skip_browsers=args.skip_browsers,
+                           style=args.top_bar or "capsules")
+    if args.top_bar and args.only and not {"panel", "top-bar"}.intersection(args.only):
+        raise ValueError("--top-bar requires the panel component.")
+    return quick.apply(theme, args.only or quick.PARTS, choice, dry_run=args.dry_run,
+                       no_backup=args.no_backup, style=args.top_bar or "capsules")
 
 
 def main(argv=None):
@@ -205,8 +197,8 @@ def main(argv=None):
         root = parser()
         args = root.parse_args(argv)
         if args.command == "install" and args.mode != "full" and (
-                args.gdm or args.skip_browsers or args.wallpaper is not None):
-            root.error("--gdm, --skip-browsers and --wallpaper require a full install.")
+                args.gdm or args.skip_browsers or args.top_bar or args.wallpaper is not None):
+            root.error("--gdm, --skip-browsers, --top-bar and --wallpaper require a full install.")
         return dispatch(args) or 0
     except (KeyboardInterrupt, EOFError):
         print("Cancelled.", file=sys.stderr)

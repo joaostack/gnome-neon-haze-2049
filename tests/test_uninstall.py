@@ -9,12 +9,11 @@ from test_install import ROOT, installer as app
 
 
 class CleanupTests(unittest.TestCase):
-    def test_menu_and_cancel(self):
+    def test_cancel(self):
         with patch.object(app.sys.stdin, "isatty", return_value=True), \
                 patch.object(app.os, "geteuid", return_value=1000), \
-                patch("builtins.input", side_effect=["0", ""]), patch("builtins.print"), \
+                patch("builtins.input", return_value=""), patch("builtins.print"), \
                 patch.object(app, "BACKUP") as backup, patch.object(app, "run") as run:
-            self.assertEqual(app.choose_theme(None), "uninstall")
             app.uninstall(False)
             backup.mkdir.assert_not_called()
             run.assert_not_called()

@@ -90,3 +90,37 @@ class DistroTests(unittest.TestCase):
             app.install_extensions(app.Theme("classic"))
             info.assert_called_once_with("missing@example.org", "46")
             calls.assert_any_call("gsettings", "set", "org.gnome.shell", "enabled-extensions", "['keep@example.org']")
+
+    def test_firefox_after_rewaita(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp).resolve()
+            root = home / ".config/mozilla/firefox"
+            profile = root / "default-release"
+            chrome = profile / "chrome"
+            chrome.mkdir(parents=True)
+            (root / "profiles.ini").write_text("[Profile0]\nIsRelative=1\nPath=default-release\n")
+            css = chrome / "userChrome.css"
+            original = ('@charset "UTF-8";\n' + app.FIREFOX_IMPORT +
+                        '\n@import url("rewaita.css");\n@import url("userChrome-persistant.css");\n'
+                        '#my-toolbar { color: green; }\n')
+            css.write_text(original)
+            js = profile / "user.js"
+            js.write_text('// toolkit.legacyUserProfileCustomizations.stylesheets\nuser_pref("other", 1);')
+            with patch.multiple(app, HOME=home, CONF=home / ".config", DATA=home / "data", BACKUP=home / "backup"):
+                app.configure_browsers(app.Theme("span"))
+                first = css.read_text()
+                self.assertEqual((home / "backup/files" / css.relative_to(home)).read_text(), original)
+                self.assertLess(first.index("rewaita.css"), first.index(app.FIREFOX_IMPORT))
+                self.assertLess(first.index(app.FIREFOX_IMPORT), first.index("#my-toolbar"))
+                self.assertTrue(first.startswith("@charset"))
+                app.configure_browsers(app.Theme("matrix"))
+                self.assertEqual(css.read_text(), first)
+                self.assertEqual(first.count(app.FIREFOX_IMPORT), 1)
+                self.assertEqual(js.read_text().count('stylesheets", true'), 1)
+                self.assertIn('user_pref("other", 1)', js.read_text())
+                current = (chrome / "neon-haze.css").read_text()
+                self.assertIn(app.Theme("matrix").accent, current)
+                self.assertIn("#navigator-toolbox #nav-bar", current)
+                js.write_text('user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", false);')
+                app.configure_browsers(app.Theme("classic"))
+                self.assertEqual((chrome / "neon-haze.css").read_text(), current)

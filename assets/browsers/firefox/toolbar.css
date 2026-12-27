@@ -1,0 +1,33 @@
+/* Use the active palette even when Rewaita also styles the browser. */
+:root #navigator-toolbox,
+:root #navigator-toolbox #TabsToolbar,
+:root #navigator-toolbox .tabbrowser-arrowscrollbox {
+  background: var(--lwt-accent-color) !important;
+  color: var(--lwt-text-color) !important;
+}
+:root #navigator-toolbox #nav-bar,
+:root #navigator-toolbox #PersonalToolbar {
+  background: var(--toolbar-bgcolor) !important;
+  color: var(--toolbar-color) !important;
+}
+:root #urlbar, :root #urlbar-background {
+  background: var(--toolbar-field-background-color) !important;
+  color: var(--toolbar-field-color) !important;
+}
+:root #urlbar[focused] #urlbar-background {
+  background: var(--toolbar-field-focus-background-color) !important;
+  border: 1px solid var(--toolbar-field-focus-border-color) !important;
+}
+:root #tabbrowser-tabs .tabbrowser-tab:not([selected]) .tab-background {
+  background: transparent !important;
+}
+:root #tabbrowser-tabs .tabbrowser-tab:hover .tab-background {
+  background: var(--toolbarbutton-hover-background) !important;
+}
+:root #tabbrowser-tabs .tabbrowser-tab[selected] .tab-background {
+  background: var(--tab-selected-bgcolor) !important;
+  box-shadow: inset 0 2px var(--tab-selected-textcolor) !important;
+}
+:root #tabbrowser-tabs .tabbrowser-tab[selected] .tab-label {
+  color: var(--tab-selected-textcolor) !important;
+}

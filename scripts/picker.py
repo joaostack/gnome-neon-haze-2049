@@ -1,15 +1,11 @@
-"""Optional keyboard-driven theme picker."""
-from scripts import install as app
-from scripts.catalog import Theme
+"""Start the unified terminal interface."""
 
 
-def pick(*, dry_run=False):
+def launch(*, dry_run=False, section=None, theme=None):
     try:
-        from scripts.tui import ThemePicker
+        from scripts.tui import Neon
     except ModuleNotFoundError as error:
         if error.name != "textual":
             raise
-        name = app.choose_theme(None, allow_cleanup=False)
-        action = "Preview" if dry_run else "Apply"
-        return name if input(f"{action} {Theme(name).label}? [y/N] ").lower() == "y" else None
-    return ThemePicker(dry_run=dry_run).run()
+        raise RuntimeError("Install the interface with python3 -m pip install -r requirements-tui.txt") from error
+    Neon(dry_run=dry_run, section=section, theme=theme).run()

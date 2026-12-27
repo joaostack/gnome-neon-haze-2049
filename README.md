@@ -14,9 +14,59 @@ Original desktop concept by **Jarvis (OpenAI)** for **@joaostack**.
 
 </div>
 
-## Neon CLI
+## Neon dashboard
 
-Run `./neon` from the checkout for the keyboard picker. For the short command
+From the repository root, install the terminal UI dependencies once and start Neon.
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements-tui.txt
+./neon
+```
+
+Start with **Install** for a new desktop. For an existing setup, choose a theme
+and select **Configure theme**. Review the proposed changes before confirming.
+The dashboard stays open after each operation. When system packages or GDM
+require privileges, Neon temporarily returns control to the terminal.
+Use `./neon tui --dry-run` to explore without applying changes.
+
+| Key | Action |
+| --- | --- |
+| / | Search by theme name, command key or folder color |
+| ↑ / ↓ | Browse palettes and local wallpaper previews |
+| Enter | Focus the configuration button, then press again to open it |
+| F2 | Install everything, icons, developer tools or browsers |
+| F3 | Customize individual components, the top bar or Firefox |
+| F4 | Create, inspect, restore or delete backups |
+| F5 | Check dependencies, update or uninstall |
+| F6 | Choose a wallpaper or open its full preview |
+| Tab / Space | Move between controls or toggle a selection |
+| Esc | Return to the previous screen |
+| q | Quit from the theme list |
+
+### Top bars
+
+Press **F3**, choose **Top bar only**, then pick a style. This leaves the dock
+and Astra Monitor settings intact. All 23 themes support the original floating
+capsules plus ten alternatives. The GNOME User Themes extension must be enabled.
+
+| Style | Appearance |
+| --- | --- |
+| Solid | Continuous dark background |
+| Glass | Translucent strip with a fine border |
+| Wire | Outlined controls |
+| Tiles | Square buttons |
+| Islands | Three rounded groups |
+| Rail | Accent line along the bottom |
+| Signal | Highlighted clock |
+| Minimal | Text and icons on a transparent bar |
+| Terminal | Square blocks with accent edges |
+| Halo | Soft glow around the buttons |
+
+## Command-line automation
+
+Explicit commands also work with standard Python. For the short command
 on your PATH, run `mkdir -p ~/.local/bin` and
 `ln -s "$PWD/neon" ~/.local/bin/neon` once from the repository root.
 Use `./neon install --help` for full and partial installation options.
@@ -29,6 +79,8 @@ Use `./neon install --help` for full and partial installation options.
 ./neon install oxford
 ./neon apply harbor
 ./neon customize slate --only panel dev
+./neon apply slate --only top-bar --top-bar islands
+./neon apply slate --only firefox
 ./neon wallpaper matrix --wallpaper signal
 ./neon backup
 ./neon backup --list
@@ -50,29 +102,6 @@ Use `update` on a clean main branch to pull from origin with fast-forward only.
 
 The CLI uses standard Python by default. With ImageMagick available, `preview`
 draws the wallpaper in a color terminal. Add `--open` to open the full photo.
-For the optional Rich table and Textual picker, install into a virtual environment.
-
-```bash
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install -r requirements-tui.txt
-./neon tui
-```
-
-Run `./neon tui --dry-run` to explore without writing any settings. The picker
-shows the default wallpaper, palette and folder color for each theme. Short
-terminals hide the photo. Without Textual, Neon uses a numbered menu and
-asks for confirmation.
-
-| Key | Action |
-| --- | --- |
-| `/` | Search by name, CLI key or folder color |
-| Enter in search | Return to the filtered list |
-| ↑ / ↓ | Preview the previous or next theme |
-| Enter on a theme | Focus the action button |
-| Enter on the button | Apply the theme with a backup, or simulate in dry-run mode |
-| Esc | Return to the list, or exit from the list |
-| q outside search | Quit without applying |
 
 ### Restore scope
 
@@ -87,10 +116,8 @@ startup files and extension binaries are outside the restore scope.
 
 ## Choose a theme
 
-Run `./neon install` in a terminal. Press **Enter** or **1** for the original
-Neon Haze Noir. Choose **2–23** for the other themes, **b** for user backups, **0** for cleanup or
-**q** to quit. The installer shows color swatches in compatible terminals.
-Use `NO_COLOR=1 ./neon install` to disable colors.
+Run `./neon`, highlight a theme, and press **F2** for installation options.
+Neon Haze Noir is the default. Short terminals hide the wallpaper thumbnail.
 
 | Key | Theme | Papirus-Dark folders | CLI |
 | --- | --- | --- | --- |
@@ -119,7 +146,7 @@ Use `NO_COLOR=1 ./neon install` to disable colors.
 | 23 | Span Silver | Violet | `span` |
 
 All 23 use a 48 px dock, a matching cursor and Papirus-Dark application icons.
-They also share a fully transparent top bar with rounded, tinted indicator
+By default they share a fully transparent top bar with rounded, tinted indicator
 capsules, a blurred dock using Dash to Dock's built-in theme, and 90% Ptyxis
 background opacity. Application blur is limited to Ptyxis, not all windows.
 If GNOME User Themes is unavailable, the installer retains the tinted blurred
@@ -220,7 +247,7 @@ uses the Matrix wallpaper and green accent with the shared logo.
 ## Wallpaper gallery
 
 All 28 Unsplash photos are included locally at 3840 × 2160. The desktop screenshot shows the older release.
-Press **Enter** for the default, or select another wallpaper from the gallery.
+Press **F6** to choose a wallpaper for the highlighted theme.
 The **Original** option now selects a neon street scene. Matrix has three
 wallpapers; the other themes keep their dedicated artwork. An explicit
 theme name uses that theme's default unless you specify `--wallpaper`. The optional
@@ -291,7 +318,7 @@ Run from a logged-in GNOME session, as your normal user (not root):
 git clone https://github.com/joaostack/gnome-neon-haze-2049.git
 cd gnome-neon-haze-2049
 ./neon install classic --dry-run
-./neon install
+./neon install classic
 ```
 
 Missing packages are installed with sudo using the detected manager.
@@ -302,9 +329,9 @@ Some extensions and GTK applications require logout/login or restart.
 Extra options:
 
 ```bash
-./neon install --skip-browsers
-./neon install --browsers-only
-./neon install --gdm
+./neon install classic --skip-browsers
+./neon install classic --browsers-only
+./neon install classic --gdm
 ```
 
 The last option adds the standard greeter dconf configuration and two public assets
@@ -314,7 +341,13 @@ the logo/background are settings, not a guarantee of full shell theming.
 See [GNOME admin guide](https://help.gnome.org/system-admin-guide/login-logo.html).
 Omit --gdm if you do not want any system-wide greeter changes.
 
-Firefox: restart after installation. The installer only changes CSS and the
+For Firefox, press **F3** and choose **Firefox only** to refresh the palette
+without changing Chromium. Fully quit Firefox and reopen it. Neon loads its
+stylesheet after Rewaita and preserves other imports. If no profile was
+updated, check the active directory in `about:profiles` and the
+`toolkit.legacyUserProfileCustomizations.stylesheets` preference in `user.js`.
+
+The installer only changes CSS and the
 legacy userChrome enable preference in relative local profiles. Existing
 explicit false settings are respected. For Chrome/Chromium, visit
 `chrome://extensions`, enable Developer mode, click **Load unpacked**, and select
@@ -344,8 +377,10 @@ config/
 neon            CLI launcher
 scripts/
   cli.py        command routing and diagnostics
-  picker.py     interactive selection with a plain terminal fallback
-  tui.py        optional Textual picker
+  picker.py     dashboard launcher
+  tui.py        Textual dashboard and configuration forms
+  operations.py review, confirmation and execution
+  panels.py     top bar styles
   catalog.py    presets and wallpaper paths
   render.py     editor and terminal configuration
   quick.py      local theme switching
@@ -358,7 +393,7 @@ tests/
 
 ## Uninstall and return to GNOME defaults
 
-Select **0** in the `./neon install` menu or run:
+Choose **System → Uninstall Neon** or run
 
 ```bash
 ./neon uninstall --dry-run
@@ -399,7 +434,7 @@ Backups are enabled by default. Use these options separately.
 keyfile copies for this install. Replaced settings may be lost. Existing
 backups stay intact. The installer still records which files it manages.
 
-Option **b** in `./neon install` or `./neon backup --clean` lists timestamped user backups. Type
+**Backups → Delete all backups** or `./neon backup --clean` lists timestamped user backups. Type
 `DELETE` in a terminal to delete the listed directories. This excludes
 symlinks, unrelated directories, active developer state and system GDM backups.
 Neither cleanup nor uninstall accepts `--no-backup`.

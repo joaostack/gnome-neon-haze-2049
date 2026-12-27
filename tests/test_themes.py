@@ -13,24 +13,23 @@ from test_install import ROOT, installer
 
 
 class ThemeTests(unittest.TestCase):
-    def test_menu(self):
+    def test_dashboard_routing(self):
         with patch.object(installer.sys.stdin, "isatty", return_value=True), \
-                patch("builtins.input", side_effect=["", "1", "bad", "2", EOFError]), \
-                patch("builtins.print"):
-            self.assertEqual(installer.choose_theme(None), "classic")
-            self.assertEqual(installer.choose_theme(None), "classic")
-            self.assertEqual(installer.choose_theme(None), "matrix")
-            with self.assertRaises(SystemExit):
-                installer.choose_theme(None)
+                patch.object(installer.sys.stdout, "isatty", return_value=True), \
+                patch("scripts.picker.launch") as launch:
+            for command in ("install", "apply", "customize", "wallpaper"):
+                cli.main([command, "--dry-run"])
+                launch.assert_called_with(dry_run=True, section=command, theme=None)
 
-    def test_all_options_and_quit(self):
-        with patch.object(installer.sys.stdin, "isatty", return_value=True), \
-                patch("builtins.input", side_effect=[*map(str, range(1, len(installer.THEMES) + 1)), "q"]), patch("builtins.print"):
-            for key in installer.THEMES:
-                self.assertEqual(installer.choose_theme(None), key)
-            with self.assertRaises(SystemExit) as stop:
-                installer.choose_theme(None)
-            self.assertEqual(stop.exception.code, 0)
+    def test_bar_styles(self):
+        for name in installer.THEMES:
+            theme = installer.Theme(name)
+            variants = {installer.panels.stylesheet(theme, style) for style in installer.panels.STYLES}
+            self.assertEqual(len(variants), 11)
+            for css in variants:
+                self.assertNotRegex(css, r"@[A-Z]+@")
+                self.assertIn("screen-sharing-indicator", css)
+                self.assertIn("screen-recording-indicator", css)
 
     def test_technical_and_professional_contrast(self):
         def luminance(color):
@@ -77,8 +76,8 @@ class ThemeTests(unittest.TestCase):
 
     def test_unattended(self):
         with patch.object(installer.sys.stdin, "isatty", return_value=False):
-            self.assertEqual(installer.choose_theme(None), "classic")
-            self.assertEqual(installer.choose_theme("matrix"), "matrix")
+            with patch("sys.stderr"):
+                self.assertEqual(cli.main(["install"]), 1)
 
     def test_cli(self):
         for key in installer.THEMES:
@@ -223,20 +222,19 @@ class ThemeTests(unittest.TestCase):
                 self.assertEqual(data[:4], b"Xcur")
                 self.assertIn(bytes.fromhex("90fa50ff"), data)
 
-    def test_wallpaper_menu(self):
+    def test_wallpaper_options(self):
         theme = installer.Theme("matrix")
-        with patch("builtins.input", side_effect=["", "7", "3"]), patch("builtins.print"):
-            self.assertEqual(installer.choose_wallpaper(theme, None, True), "default")
-            self.assertEqual(installer.choose_wallpaper(theme, None, True), "signal")
+        self.assertEqual(installer.choose_wallpaper(theme, None), "default")
+        self.assertEqual(installer.choose_wallpaper(theme, "signal"), "signal")
         with self.assertRaises(ValueError):
-            installer.choose_wallpaper(theme, "eclipse", False)
+            installer.choose_wallpaper(theme, "eclipse")
 
     def test_classic_wallpaper_default_and_original(self):
         theme = installer.Theme("classic")
         self.assertEqual(theme.default_file, "cyberpunk.jpg")
         self.assertEqual(theme.wallpaper_source("default"), ROOT / "assets/cyberpunk.jpg")
         self.assertEqual(theme.wallpaper_source("original"), ROOT / "assets/wallpaper.jpg")
-        self.assertEqual(installer.choose_wallpaper(theme, "original", False), "original")
+        self.assertEqual(installer.choose_wallpaper(theme, "original"), "original")
         self.assertIn("assets/desktop-preview.png", (ROOT / "README.md").read_text())
         self.assertTrue((ROOT / "assets/desktop-preview.png").is_file())
 
