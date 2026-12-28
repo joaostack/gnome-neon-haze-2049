@@ -321,6 +321,7 @@ class ThemeTests(unittest.TestCase):
                 patch.object(installer, "snapshot_dconf"), \
                 patch.object(installer.os, "geteuid", return_value=1000), \
                 patch.object(installer, "run") as run, patch("builtins.print"):
+            run.return_value.stdout = "true"
             for key in installer.THEMES:
                 theme = installer.Theme(key)
                 for name in theme.wallpapers:
@@ -328,7 +329,7 @@ class ThemeTests(unittest.TestCase):
                     with patch.object(installer, "BACKUP", Path(temp) / key / name), \
                             patch.object(installer.sys, "argv", argv):
                         self.assertEqual(cli.main(), 0)
-                    self.assertEqual(run.call_count, 2)
+                    self.assertEqual(run.call_count, 4)
                     for setting in ("picture-uri", "picture-uri-dark"):
                         run.assert_any_call("gsettings", "set", "org.gnome.desktop.background",
                                             setting, run.call_args.args[-1])

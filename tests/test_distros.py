@@ -77,6 +77,8 @@ class DistroTests(unittest.TestCase):
 
     def test_ubuntu_dock_and_unavailable_extension(self):
         def run(*args, **kwargs):
+            if args[:2] == ("gsettings", "writable"):
+                return subprocess.CompletedProcess(args, 0, "true")
             output = "GNOME Shell 46" if args[0] == "gnome-shell" else "['keep@example.org']"
             return subprocess.CompletedProcess(args, 0, output)
 

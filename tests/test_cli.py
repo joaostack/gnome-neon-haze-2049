@@ -181,6 +181,20 @@ class PickerTests(unittest.IsolatedAsyncioTestCase):
                         await pilot.pause()
                         self.assertIs(picker.screen, dashboard)
 
+    async def test_partial_switch_shows_warning(self):
+        picker = self.picker()
+        with patch("scripts.operations.Review.run_command", side_effect=[
+            (0, "Review desktop"), (3, "Skipped icon-theme")
+        ]):
+            async with picker.run_test(size=(100, 35)) as pilot:
+                await pilot.press("f3")
+                await pilot.click("#review")
+                await picker.workers.wait_for_complete()
+                await pilot.click("#confirm")
+                await picker.workers.wait_for_complete()
+                self.assertIn("Partially applied", str(picker.screen.query_one("#status").content))
+                self.assertIn("icon-theme", str(picker.screen.query_one("#output").content))
+
     async def test_review_back_preserves_options(self):
         picker = self.picker(dry_run=True)
         async with picker.run_test(size=(100, 35)) as pilot:

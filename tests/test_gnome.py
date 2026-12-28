@@ -88,3 +88,34 @@ class GnomeTests(unittest.TestCase):
             self.assertEqual(app.settings("schema", {"first": "1", "second": "2"}), {"first"})
         self.assertIn("Key changed", log.getvalue())
         self.assertEqual(run.call_args.args, ("gsettings", "set", "schema", "second", "2"))
+
+    def test_partial_switch_continues_and_next_switch_starts_clean(self):
+        from scripts import cli, quick
+        backup = app.BACKUP
+        output = io.StringIO()
+        argv = ["apply", "classic", "--only", "desktop", "panel", "--no-backup"]
+        with (patch.object(app.os, "geteuid", return_value=1000),
+              patch.object(app, "check_desktop"), patch.object(app, "papirus_available", return_value=True),
+              patch.object(quick, "desktop", side_effect=lambda *_: app.settings("schema", {"icon-theme": "'A'"})),
+              patch.object(quick, "panel") as panel, patch.object(app, "run") as run,
+              patch("sys.stdout", output), patch("sys.stderr", output)):
+            run.return_value.stdout = "false"
+            self.assertEqual(cli.main(argv), 3)
+            panel.assert_called_once()
+            self.assertIn("partially applied", output.getvalue())
+            self.assertNotIn("Theme applied.", output.getvalue())
+            self.assertEqual(app.BACKUP, backup)
+            run.return_value.stdout = "true"
+            self.assertEqual(cli.main(argv), 0)
+            self.assertIn("Theme applied.", output.getvalue())
+
+    def test_failed_color_probe_leaves_rewaita_files_alone(self):
+        error = subprocess.CalledProcessError(1, ["gsettings", "writable"], stderr="Missing key")
+        with (patch.object(app, "BACKUP", None), patch.object(app, "has_accent", return_value=False),
+              patch.object(app, "run", side_effect=error) as run, patch.object(app, "put") as put,
+              patch.object(app, "write") as write, patch("sys.stderr", new=io.StringIO()) as log):
+            app.apply_rewaita(app.Theme("classic"))
+        self.assertIn("Missing key", log.getvalue())
+        run.assert_called_once()
+        put.assert_not_called()
+        write.assert_not_called()

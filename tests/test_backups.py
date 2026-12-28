@@ -46,9 +46,10 @@ class BackupTests(unittest.TestCase):
         argv = ["neon", "wallpaper", "dune", "--no-backup"]
         with patch.object(app.sys, "argv", argv), patch.object(app.os, "geteuid", return_value=1000), \
                 patch.object(app, "run") as run:
+            run.return_value.stdout = "true"
             self.assertEqual(cli.main(), 0)
             self.assertEqual(cli.main(), 0)
-            self.assertEqual(run.call_count, 4)
+            self.assertEqual([c.args[1] for c in run.call_args_list], ["writable", "set"] * 4)
         self.assertTrue(self.old.exists())
         self.assertIsNotNone(app.BACKUP)
         self.assertFalse(app.BACKUP.exists())

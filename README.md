@@ -125,6 +125,12 @@ personal edits. Review the list first. Files absent from the snapshot are kept.
 Automatic install backups can be partial. System GDM files, packages, shell
 startup files and extension binaries are outside the restore scope.
 
+When a GSettings key is locked or a write fails, Neon lists the affected keys
+and continues with independent changes. A partial theme operation exits with
+code `3` and the dashboard shows **Partially applied**. For example, if
+`gsettings writable org.gnome.desktop.interface icon-theme` returns `false`,
+GNOME keeps its current icons. Neon leaves system policies unchanged.
+
 ## Choose a theme
 
 Run `./neon`, highlight a theme, and press **F2** for installation options.

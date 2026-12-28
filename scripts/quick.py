@@ -72,11 +72,8 @@ def apply(theme, parts, choice="default", *, dry_run=False, no_backup=False, sty
     if "gtk" in parts and (not shutil.which("flatpak") or
                            app.run("flatpak", "info", app.APP, check=False, capture=True).returncode):
         raise ValueError("Rewaita missing. Run neon install or omit gtk with --only.")
-    previous = app.BACKUP
-    try:
-        if no_backup:
-            app.BACKUP = None
-        else:
+    with app.theme_operation(no_backup) as skipped:
+        if app.BACKUP is not None:
             app.require_canonical(app.BACKUP)
             app.BACKUP.mkdir(mode=0o700, parents=True)
             print("Backup:", app.BACKUP)
@@ -93,6 +90,6 @@ def apply(theme, parts, choice="default", *, dry_run=False, no_backup=False, sty
         for name, action in actions.items():
             if name in parts:
                 action()
+        if skipped:
+            return app.partial_result(skipped)
         print("Theme applied. Restart affected apps.")
-    finally:
-        app.BACKUP = previous

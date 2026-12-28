@@ -99,6 +99,8 @@ class Review(ModalScreen):
             with self.app.suspend():
                 process = await asyncio.create_subprocess_exec(*argv)
                 code = await process.wait()
+            if code == install.PARTIAL:
+                return code, "Some GSettings keys were skipped. Review the installer warnings."
             return code, f"Installer exited with status {code}."
         process = await asyncio.create_subprocess_exec(
             *argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -123,7 +125,9 @@ class Review(ModalScreen):
         finally:
             self.busy = False
         output.update(message or "Done.")
-        if code:
+        if code == install.PARTIAL:
+            status.update("[#ffb86c]Partially applied[/]")
+        elif code:
             status.update("[#ff818d]Needs attention[/]")
         elif review and not self.read_only and not self.simulate:
             self.plan = message

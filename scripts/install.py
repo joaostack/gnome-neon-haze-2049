@@ -15,6 +15,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
+from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 
 from scripts import cursor, gtk_compat, panels, shell_setup
@@ -160,6 +162,31 @@ def snapshot_dconf(path):
         target.write_text(run("dconf", "dump", path, capture=True).stdout)
 
 
+PARTIAL = 3
+_skipped = ContextVar("skipped_gsettings", default=None)
+
+
+@contextmanager
+def theme_operation(no_backup):
+    """Scope backup policy and skipped keys to a single operation."""
+    global BACKUP
+    previous = BACKUP
+    skipped = set()
+    token = _skipped.set(skipped)
+    try:
+        if no_backup:
+            BACKUP = None
+        yield skipped
+    finally:
+        BACKUP = previous
+        _skipped.reset(token)
+
+
+def partial_result(skipped):
+    print("Theme partially applied. Skipped GSettings keys:", ", ".join(sorted(skipped)))
+    return PARTIAL
+
+
 def settings(schema, values):
     """Keep independent settings writable even if another key is locked."""
     skipped = set()
@@ -174,6 +201,9 @@ def settings(schema, values):
             reason = (error.stderr or str(error)).strip()
         skipped.add(key)
         print(f"Warning: skipped {schema} {key} ({reason}).", file=sys.stderr)
+    report = _skipped.get()
+    if report is not None:
+        report.update(f"{schema} {key}" for key in skipped)
     return skipped
 
 
@@ -357,6 +387,16 @@ def install_rewaita(theme):
 
 
 def apply_rewaita(theme):
+    # Rewaita reads the active GNOME accent and light/dark mode via the portal.
+    # Its prefs.json alone only selects the accent outside GNOME.
+    snapshot_dconf("/org/gnome/desktop/interface/")
+    interface = read_json(theme.config / "appearance.json")["org.gnome.desktop.interface"]
+    native = has_accent()
+    keys = ("accent-color", "color-scheme") if native else ("color-scheme",)
+    skipped = settings("org.gnome.desktop.interface", {k: interface[k] for k in keys})
+    if skipped:
+        print("  Skipping Rewaita because its GNOME color settings could not be applied.")
+        return
     for version in ("3", "4"):
         for name in GTK_FILES:
             backup(CONF / f"gtk-{version}.0" / name)
@@ -376,13 +416,6 @@ def apply_rewaita(theme):
                      "~/.var/app/io.gitlab.librewolf-community/.librewolf",
                      "~/.config/mozilla/firefox", "~/.var/app/net.waterfox.waterfox/.waterfox",
                      "~/.librewolf", "~/.zen", "~/.var/app/app.zen_browser.zen")
-    # Rewaita reads the active GNOME accent and light/dark mode via the portal.
-    # Its prefs.json alone only selects the accent outside GNOME.
-    snapshot_dconf("/org/gnome/desktop/interface/")
-    interface = read_json(theme.config / "appearance.json")["org.gnome.desktop.interface"]
-    native = has_accent()
-    keys = ("accent-color", "color-scheme") if native else ("color-scheme",)
-    settings("org.gnome.desktop.interface", {k: interface[k] for k in keys})
     # Without GNOME's accent key, let this Rewaita process use the preset accent.
     env = [] if native else ["--env=XDG_CURRENT_DESKTOP=Generic"]
     if not native:
@@ -513,15 +546,16 @@ def install_extensions(theme, style="capsules"):
     if "monitor@astraext.github.io" in enabled:
         existing = [x for x in existing if x != "Vitals@CoreCoding.com"]
     result = list(dict.fromkeys(existing + enabled))
-    run("gsettings", "set", "org.gnome.shell", "enabled-extensions", repr(result))
-    run("gsettings", "set", "org.gnome.shell", "disable-user-extensions", "false")
-    print("GNOME extensions installed/configured. Log out/in to load newly installed extensions.")
+    skipped = settings("org.gnome.shell", {"enabled-extensions": repr(result),
+                                          "disable-user-extensions": "false"})
+    if not skipped:
+        print("GNOME extensions installed/configured. Log out/in to load newly installed extensions.")
 
 
 def apply_wallpaper(wallpaper):
     snapshot_dconf("/org/gnome/desktop/background/")
-    for key in ("picture-uri", "picture-uri-dark"):
-        run("gsettings", "set", "org.gnome.desktop.background", key, repr(wallpaper.as_uri()))
+    uri = repr(wallpaper.as_uri())
+    settings("org.gnome.desktop.background", {"picture-uri": uri, "picture-uri-dark": uri})
 
 
 def apply_appearance(wallpaper, theme):
@@ -1068,15 +1102,18 @@ def clean_backups(dry_run, *, prompt=None):
 def install(theme, choice, *, mode="full", dry_run=False, no_backup=False,
             gdm=False, skip_browsers=False, style="capsules"):
     """Apply a plan validated by the neon command."""
-    global BACKUP
-    previous = BACKUP
-    try:
-        if no_backup:
-            print("WARNING: Backups disabled. Overwritten settings may be lost.")
-            BACKUP = None
+    if no_backup:
+        print("WARNING: Backups disabled. Overwritten settings may be lost.")
+    with theme_operation(no_backup) as skipped:
         _execute(theme, choice, mode, dry_run, gdm, skip_browsers, style)
-    finally:
-        BACKUP = previous
+        if dry_run:
+            return
+        if skipped:
+            print("Backup:", BACKUP or "disabled")
+            return partial_result(skipped)
+        print(colored("  ✓ Done", theme.highlight, True), " · Backup:", BACKUP or "disabled")
+        if mode == "full":
+            print("  Restart apps and sign back in to GNOME.")
 
 
 def _execute(theme, choice, mode, dry_run, gdm, skip_browsers, style):
@@ -1136,6 +1173,3 @@ def _execute(theme, choice, mode, dry_run, gdm, skip_browsers, style):
             step("Configuring browsers", configure_browsers, theme)
         if gdm:
             step("Configuring login screen", configure_gdm, theme, wallpaper)
-    print(colored("  ✓ Done", theme.highlight, True), " · Backup:", BACKUP or "disabled")
-    if not partial:
-        print("  Restart apps and sign back in to GNOME.")

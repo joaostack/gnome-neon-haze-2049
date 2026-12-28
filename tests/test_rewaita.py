@@ -72,7 +72,7 @@ class RewaitaTests(unittest.TestCase):
             with patch.multiple(installer, HOME=home, CONF=home / "config", DATA=home / "data",
                                 BACKUP=home / "backup"), patch.object(installer, "has_accent", return_value=False), \
                     patch.object(installer, "validate_rewaita"), patch.object(installer, "snapshot_dconf"), \
-                    patch.object(installer, "settings") as settings, patch.object(installer, "run") as run:
+                    patch.object(installer, "settings", return_value=set()) as settings, patch.object(installer, "run") as run:
                 run.return_value = subprocess.CompletedProcess([], 0, "")
                 installer.install_rewaita(theme)
                 settings.assert_called_once_with("org.gnome.desktop.interface", {"color-scheme": "'prefer-dark'"})

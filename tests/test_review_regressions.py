@@ -10,6 +10,11 @@ from unittest.mock import patch
 from scripts import install as app, snapshots
 
 
+def shell_command(*args, **kwargs):
+    output = "true" if args[:2] == ("gsettings", "writable") else "GNOME Shell 51.2"
+    return subprocess.CompletedProcess(args, 0, output)
+
+
 class ReviewRegressionTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
@@ -96,7 +101,7 @@ class ReviewRegressionTests(unittest.TestCase):
                     patch.object(app, "enabled_extensions", return_value=[vitals, "keep@example.org"]), \
                     patch.object(app, "install_extension", side_effect=RuntimeError("unavailable") if fails else None), \
                     patch.object(app, "snapshot_dconf"), patch.object(app, "load_dconf"), \
-                    patch.object(app, "run", return_value=subprocess.CompletedProcess([], 0, "GNOME Shell 51.2")) as run, \
+                    patch.object(app, "run", side_effect=shell_command) as run, \
                     patch.object(Path, "is_file", return_value=False):
                 app.install_extensions(app.Theme("classic"))
                 expected = [vitals, "keep@example.org"] if fails else ["keep@example.org", astra]
@@ -115,7 +120,7 @@ class ReviewRegressionTests(unittest.TestCase):
                 patch.object(app, "enabled_extensions", return_value=[vitals]), \
                 patch.object(app, "install_extension") as install, patch.object(app, "load_dconf"), \
                 patch.object(app, "snapshot_dconf"), \
-                patch.object(app, "run", return_value=subprocess.CompletedProcess([], 0, "GNOME Shell 51.2")) as run:
+                patch.object(app, "run", side_effect=shell_command) as run:
             app.install_extensions(app.Theme("classic"))
             install.assert_not_called()
             run.assert_any_call("gsettings", "set", "org.gnome.shell", "enabled-extensions", repr([vitals]))
