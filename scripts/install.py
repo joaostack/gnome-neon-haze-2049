@@ -17,7 +17,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-from scripts import gtk_compat, panels, shell_setup
+from scripts import cursor, gtk_compat, panels, shell_setup
 from scripts.catalog import ASSETS, CONFIG, ICON_SOURCES, THEMES, Theme
 from scripts.render import (
     developer_palette,  # noqa: F401 - public installer API
@@ -290,6 +290,7 @@ def apply_icons(theme):
     interface = read_json(theme.config / "appearance.json")[schema]
     snapshot_dconf("/org/gnome/desktop/interface/")
     settings(schema, {k: interface[k] for k in ("icon-theme", "cursor-theme", "cursor-size")})
+    cursor.apply(sys.modules[__name__], interface)
 
 
 def install_assets(theme):
@@ -522,6 +523,7 @@ def apply_appearance(wallpaper, theme):
                for root in (DATA / "themes", HOME / ".themes", Path("/usr/share/themes"))):
         interface["gtk-theme"] = "'Adwaita-dark'"
     settings("org.gnome.desktop.interface", interface)
+    cursor.apply(sys.modules[__name__], interface)
     apply_wallpaper(wallpaper)
     configure_ptyxis(c)
 
@@ -994,6 +996,7 @@ def uninstall(dry_run, *, prompt=None):
     require_canonical(BACKUP)
     BACKUP.mkdir(mode=0o700, parents=True)
     reset_desktop()
+    cursor.clean(sys.modules[__name__])
     clean_gtk()
     clean_assets()
     configure_developer()

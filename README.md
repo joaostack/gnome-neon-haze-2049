@@ -234,6 +234,13 @@ the installer with the other choice. Reload the unpacked Chromium theme if neede
 ./neon install arctic --dev-only
 ```
 
+Cursor compatibility: full installs, icon-only installs and desktop switches
+set GNOME's cursor selection, the native Xcursor default alias and persistent
+Flatpak cursor environment variables. Flatpak uses the existing read-only
+host icon mounts; no extra filesystem permissions are granted. Restart apps
+such as Sober to pick up changes. Uninstall restores the previous managed
+cursor keys without removing unrelated Flatpak overrides.
+
 All 24 themes generate matching Starship, Neovim and Fastfetch colors.
 Full installs and `--dev-only` install missing Git, Zsh, Starship, eza, Oh My Zsh,
 zsh-autosuggestions and zsh-syntax-highlighting. Neovim and Fastfetch are themed

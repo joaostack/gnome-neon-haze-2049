@@ -212,7 +212,7 @@ class ThemeTests(unittest.TestCase):
             })
             icons = Path(temp) / "icons"
             self.assertEqual({p.name for p in icons.iterdir()},
-                             {"Papirus-Dark", "Papirus-Dark-NeonHaze-Green", "Matrix-Black-Cursor"})
+                             {"Papirus-Dark", "Papirus-Dark-NeonHaze-Green", "Matrix-Black-Cursor", "default"})
             self.assertEqual((base / "index.theme").read_text(), "existing")
             self.assertFalse((base / installer.ICON_MARKER).exists())
             variant = icons / "Papirus-Dark-NeonHaze-Green"
