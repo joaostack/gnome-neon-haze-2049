@@ -67,3 +67,24 @@ class GnomeTests(unittest.TestCase):
                 (schema, {"font-name": "font"}),
                 ("org.gnome.Ptyxis.Profile:/org/gnome/Ptyxis/Profiles/demo/", {"palette": "dark"}),
             ])
+
+    def test_locked_icon_theme_does_not_block_cursor(self):
+        schema = "org.gnome.desktop.interface"
+        answers = [subprocess.CompletedProcess([], 0, s) for s in ("false\n", "true\n", "")]
+        with patch.object(app, "run", side_effect=answers) as run, patch("sys.stderr", new=io.StringIO()) as log:
+            skipped = app.settings(schema, {"icon-theme": "'Papirus'", "cursor-size": "24"})
+        self.assertEqual(skipped, {"icon-theme"})
+        self.assertIn("icon-theme (not writable)", log.getvalue())
+        self.assertEqual([c.args for c in run.call_args_list], [
+            ("gsettings", "writable", schema, "icon-theme"),
+            ("gsettings", "writable", schema, "cursor-size"),
+            ("gsettings", "set", schema, "cursor-size", "24"),
+        ])
+
+    def test_write_failure_after_probe_does_not_skip_next_key(self):
+        ok = subprocess.CompletedProcess([], 0, "true")
+        failure = subprocess.CalledProcessError(1, ["gsettings", "set"], stderr="Key changed")
+        with patch.object(app, "run", side_effect=[ok, failure, ok, ok]) as run, patch("sys.stderr", new=io.StringIO()) as log:
+            self.assertEqual(app.settings("schema", {"first": "1", "second": "2"}), {"first"})
+        self.assertIn("Key changed", log.getvalue())
+        self.assertEqual(run.call_args.args, ("gsettings", "set", "schema", "second", "2"))

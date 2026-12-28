@@ -161,8 +161,20 @@ def snapshot_dconf(path):
 
 
 def settings(schema, values):
+    """Keep independent settings writable even if another key is locked."""
+    skipped = set()
     for key, value in values.items():
-        run("gsettings", "set", schema, key, value)
+        try:
+            writable = run("gsettings", "writable", schema, key, capture=True).stdout.strip()
+            if writable == "true":
+                run("gsettings", "set", schema, key, value)
+                continue
+            reason = "not writable" if writable == "false" else "cannot verify writability"
+        except subprocess.CalledProcessError as error:
+            reason = (error.stderr or str(error)).strip()
+        skipped.add(key)
+        print(f"Warning: skipped {schema} {key} ({reason}).", file=sys.stderr)
+    return skipped
 
 
 PACKAGES = {

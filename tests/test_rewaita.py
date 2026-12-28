@@ -35,6 +35,8 @@ class RewaitaTests(unittest.TestCase):
             def run(*args, **kwargs):
                 if args[:2] == ("gsettings", "list-keys"):
                     return subprocess.CompletedProcess(args, 0, stdout="accent-color\ncolor-scheme")
+                if args[:2] == ("gsettings", "writable"):
+                    return subprocess.CompletedProcess(args, 0, stdout="true")
                 if args[:2] == ("gsettings", "set"):
                     active[args[3]] = args[4]
                 if args[:2] == ("flatpak", "run"):
