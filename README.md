@@ -354,6 +354,8 @@ extension downloads produce warnings and installation continues. On desktops
 without a native accent setting, Rewaita uses the preset color for GTK.
 The GTK 3 fallback is Adwaita-dark. GTK2 uses a native gtkrc color palette;
 GTK4 before 4.16 uses named colors instead of CSS custom properties.
+The accented Rewaita window border is rendered for GTK3/4 without changing
+corner radii or adding borders to maximized, fullscreen or tiled windows.
 Flatpaks have separate XDG config directories, so Neon writes a managed palette
 and import for each installed application (including Rewaita itself) rather
 than relying on host CSS permissions alone. Sandbox palettes are updated even

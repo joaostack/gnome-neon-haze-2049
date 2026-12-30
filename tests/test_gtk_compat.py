@@ -13,11 +13,17 @@ class GtkCompatibilityTests(unittest.TestCase):
         for name in app.THEMES:
             theme = app.Theme(name)
             legacy = gtk.stylesheet(theme)
-            modern = gtk.stylesheet(theme, modern=True)
+            modern = gtk.stylesheet(theme, modern=True, gtk4=True)
             self.assertIn(f"@define-color theme_selected_bg_color {theme.accent};", legacy)
             self.assertNotIn(":root", legacy)
             self.assertIn(f"--accent-bg-color: {theme.accent};", modern)
             self.assertIn(f'bg[SELECTED] = "{theme.accent}"', gtk.gtk2_stylesheet(theme))
+            for css in (legacy, modern, gtk.stylesheet(theme, gtk4=True)):
+                self.assertIn("0 0 0 2px @accent_bg_color", css)
+                self.assertIn(":not(.maximized):not(.fullscreen):not(.tiled)", css)
+                self.assertNotIn("border-radius:", css)
+            self.assertIn(" decoration {", legacy)
+            self.assertNotIn(" decoration {", modern)
 
     def test_flatpak_private_config_switch_cleanup(self):
         with tempfile.TemporaryDirectory() as temporary:

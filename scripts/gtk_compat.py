@@ -21,7 +21,7 @@ def palette(theme):
     return colors
 
 
-def stylesheet(theme, *, modern=False, widgets=True):
+def stylesheet(theme, *, modern=False, widgets=True, gtk4=False):
     colors = palette(theme)
     aliases = {
         "theme-bg-color": colors["window-bg-color"],
@@ -56,6 +56,21 @@ def stylesheet(theme, *, modern=False, widgets=True):
             "entry, textview text, .view { background-color: @view_bg_color; color: @view_fg_color; }",
             "selection, row:selected { background-color: @accent_bg_color; color: @accent_fg_color; }",
             "button.suggested-action { background-color: @accent_bg_color; color: @accent_fg_color; }",
+        ])
+    # The modern Rewaita CLI cannot render its extra options. Honor the
+    # existing window-borders preference in both native and sandbox palettes.
+    prefs = json.loads((theme.assets / "rewaita/prefs.json").read_text())
+    if prefs.get("window", False):
+        # A shadow ring avoids changing window geometry or rounding.
+        normal = (":not(.maximized):not(.fullscreen):not(.tiled)"
+                  ":not(.tiled-top):not(.tiled-right):not(.tiled-bottom):not(.tiled-left)")
+        selectors = [f"window.{kind}{normal}" for kind in ("csd", "solid-csd")]
+        if not gtk4:
+            selectors = [selector + " decoration" for selector in selectors]
+        lines.extend([
+            ", ".join(selectors) + " {",
+            "  box-shadow: 0 0 0 2px @accent_bg_color, 0 8px 24px rgba(0,0,0,0.32);",
+            "}",
         ])
     return "\n".join(lines) + "\n"
 
@@ -150,7 +165,8 @@ def apply_rewaita_css(app, theme):
         if version == "3":
             old = old.replace(IMPORT, "")
         modern = version == "4" and native_modern()
-        changed(app, folder / "rewaita.css", stylesheet(theme, modern=modern, widgets=not modern))
+        changed(app, folder / "rewaita.css", stylesheet(
+            theme, modern=modern, widgets=not modern, gtk4=version == "4"))
         if not old.strip() and (folder / "gtk-persistant.css").is_file():
             old = '@import url("gtk-persistant.css");\n' + old
         if not re.search(r"""(?m)^\s*@import\s+(?:url\(\s*)?["']?rewaita\.css["']?\s*\)?\s*;""", old):
@@ -176,7 +192,7 @@ def apply(app, theme, *, rendered=False):
         # Older Rewaita releases need aliases on GTK3 and a fallback on GTK4 < 4.16.
         css_folder(app, app.CONF / "gtk-3.0", stylesheet(theme))
         if not native_modern():
-            changed(app, app.CONF / "gtk-4.0/rewaita.css", stylesheet(theme))
+            changed(app, app.CONF / "gtk-4.0/rewaita.css", stylesheet(theme, gtk4=True))
     apply_flatpaks(app, theme)
 
 
@@ -190,7 +206,7 @@ def apply_flatpaks(app, theme):
             conf = app.HOME / ".var/app" / app_id / "config"
             for version in ("3", "4"):
                 css_folder(app, conf / f"gtk-{version}.0", stylesheet(
-                    theme, modern=version == "4" and cache[runtime]))
+                    theme, modern=version == "4" and cache[runtime], gtk4=version == "4"))
             print(f"  GTK palette: {app_id}")
         except (OSError, ValueError) as error:
             print(f"  Skipped GTK palette for {app_id}: {error}")

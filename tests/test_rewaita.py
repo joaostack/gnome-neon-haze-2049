@@ -55,6 +55,8 @@ class RewaitaTests(unittest.TestCase):
                     palette = (folder / "rewaita.css").read_text()
                     self.assertIn("@define-color accent_bg_color #ba98ff;", palette)
                     self.assertEqual(":root" in palette, version == "4")
+                    self.assertIn("0 0 0 2px @accent_bg_color", palette)
+                    self.assertTrue(current["window_borders"])
                 installer.clean_gtk()
                 self.assertEqual(installer.read_json(prefs)["dark_theme"], "default")
                 self.assertFalse((data / "themes/dark/Violet Orbit.css").exists())
