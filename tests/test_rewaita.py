@@ -9,6 +9,66 @@ from test_install import installer
 
 
 class RewaitaTests(unittest.TestCase):
+    def test_modern_rewaita_fresh_install_switch_and_cleanup(self):
+        with tempfile.TemporaryDirectory() as temp:
+            home = Path(temp)
+            conf = home / "config"
+            data = home / ".var/app" / installer.APP / "data"
+            for version in ("3", "4"):
+                folder = conf / f"gtk-{version}.0"
+                folder.mkdir(parents=True)
+                (folder / "gtk.css").write_text('@import url("gtk-persistant.css");\n.mine {}\n')
+                (folder / "gtk-persistant.css").write_text("/* personal */")
+                (folder / "rewaita.css").touch()
+
+            def run(*args, **kwargs):
+                self.assertNotEqual(args[:2], ("flatpak", "run"))
+                version = installer.APP + "\t1.1.9\n" if args[-1] == "--columns=application,version" else ""
+                return subprocess.CompletedProcess(args, 0, version)
+
+            with (patch.multiple(installer, HOME=home, CONF=conf, DATA=home / "data",
+                                 BACKUP=home / "backup", run=run),
+                  patch.object(installer, "settings", return_value=set()),
+                  patch.object(installer.gtk_compat, "native_modern", return_value=True)):
+                installer.install_rewaita(installer.Theme("classic"))
+                prefs = data / "prefs.json"
+                self.assertEqual(installer.read_json(prefs)["dark_theme"], "Neon Haze Noir.css")
+                installer.write(prefs, '{"dark_theme":"default","custom":123}')
+                installer.apply_rewaita(installer.Theme("violet"))
+                current = installer.read_json(prefs)
+                self.assertEqual(current["dark_theme"], "Violet Orbit.css")
+                self.assertFalse(current["sharp_corners"])
+                self.assertFalse(current["modify_gnome_shell"])
+                self.assertFalse(current["firefox_theme"])
+                self.assertEqual(current["custom"], 123)
+                self.assertNotIn("dark-theme", current)
+                self.assertTrue((data / "themes/dark/Violet Orbit.css").is_file())
+                self.assertFalse((data / "dark").exists())
+                for version in ("3", "4"):
+                    folder = conf / f"gtk-{version}.0"
+                    css = (folder / "gtk.css").read_text()
+                    self.assertNotIn(installer.gtk_compat.IMPORT, css)
+                    self.assertEqual(css.count('url("rewaita.css")'), 1)
+                    self.assertIn('.mine {}', css)
+                    self.assertIn('url("gtk-persistant.css")', css)
+                    self.assertEqual((folder / "gtk-persistant.css").read_text(), "/* personal */")
+                    palette = (folder / "rewaita.css").read_text()
+                    self.assertIn("@define-color accent_bg_color #ba98ff;", palette)
+                    self.assertEqual(":root" in palette, version == "4")
+                installer.clean_gtk()
+                self.assertEqual(installer.read_json(prefs)["dark_theme"], "default")
+                self.assertFalse((data / "themes/dark/Violet Orbit.css").exists())
+                self.assertEqual((conf / "gtk-4.0/gtk.css").read_text(),
+                                 '@import url("gtk-persistant.css");\n.mine {}\n')
+
+    def test_rewaita_layout_version_boundary(self):
+        with tempfile.TemporaryDirectory() as temp, patch.object(installer, "run") as run:
+            for version, modern in [("1.1.8c", False), ("1.1.9", True), ("1.1.10", True)]:
+                run.return_value.stdout = installer.APP + "\t" + version + "\n"
+                self.assertEqual(installer.modern_rewaita(Path(temp), {}), modern)
+            run.return_value.stdout = ""
+            self.assertTrue(installer.modern_rewaita(Path(temp), {"dark_theme": "default"}))
+
     def test_accent_slots(self):
         # Rewaita's GNOME accent map in utils.get_accent_color.
         slots = {"orange": "orange-1", "green": "green-1", "purple": "purple-2",

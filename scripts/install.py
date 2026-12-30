@@ -37,6 +37,7 @@ EGO = "https://extensions.gnome.org"
 USER_THEME = "user-theme@gnome-shell-extensions.gcampax.github.com"
 PANEL_MARKER = ".neon-haze-panel"
 GTK_FILES = ("gtk.css", "rewaita.css", "gtk-persistant.css")
+WM_PREFS = "/org/gnome/desktop/wm/preferences/"
 STAMP = datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
 BACKUP = STATE / "neon-haze-2049" / "backups" / STAMP
 
@@ -386,6 +387,30 @@ def install_rewaita(theme):
     apply_rewaita(theme)
 
 
+def modern_rewaita(appdata, current):
+    # Fresh installations have neither preferences nor a theme directory.
+    if "dark_theme" in current or (appdata / "themes/dark").is_dir():
+        return True
+    result = run("flatpak", "list", "--app", "--columns=application,version",
+                 check=False, capture=True)
+    for line in result.stdout.splitlines():
+        fields = line.split()
+        if len(fields) == 2 and fields[0] == APP:
+            version = re.match(r"v?(\d+)\.(\d+)\.(\d+)", fields[1])
+            if version and tuple(map(int, version.groups())) >= (1, 1, 9):
+                return True
+    return False
+
+
+def modern_preferences(preset):
+    # Rewaita 1.1.9 resets the entire file if any required key is missing.
+    prefs = {key.replace("-", "_"): value for key, value in preset.items()
+             if key not in ("dark-panel", "trans-panel", "sharp", "window")}
+    prefs.update(sharp_corners=preset["sharp"], window_borders=preset["window"],
+                 color_override=0, modify_panel_background=0, panel_bg_color=None)
+    return prefs
+
+
 def apply_rewaita(theme):
     # Rewaita reads the active GNOME accent and light/dark mode via the portal.
     # Its prefs.json alone only selects the accent outside GNOME.
@@ -402,12 +427,31 @@ def apply_rewaita(theme):
             backup(CONF / f"gtk-{version}.0" / name)
     appdata = HOME / ".var/app" / APP / "data"
     prefs = appdata / "prefs.json"
-    preset = appdata / f"dark/{theme.label}.css"
     require_managed(prefs, file_only=True)
-    put(theme.assets / f"rewaita/{theme.label}.css", preset)
     current = read_json(prefs) if prefs.exists() else {}
-    current.update(read_json(theme.assets / "rewaita/prefs.json"))
+    modern = modern_rewaita(appdata, current)
+    folder = appdata / ("themes/dark" if modern else "dark")
+    put(theme.assets / f"rewaita/{theme.label}.css", folder / f"{theme.label}.css")
+    preset = read_json(theme.assets / "rewaita/prefs.json")
+    current.update(modern_preferences(preset) if modern else preset)
     write(prefs, json.dumps(current, indent=2) + "\n")
+    if modern:
+        # 1.1.9's CLI still searches data/<mode> after the UI migrates themes
+        # to data/themes/<mode>. Render locally without starting the broken CLI.
+        print("  Applying Rewaita palette directly to GTK 3 and 4.")
+        gtk_compat.apply_rewaita_css(sys.modules[__name__], theme)
+    else:
+        run_rewaita_cli(theme, native)
+        # Some versions rewrite default preferences while starting the CLI.
+        write(prefs, json.dumps(current, indent=2) + "\n")
+    validate_rewaita(theme)
+    gtk_compat.apply(sys.modules[__name__], theme, rendered=modern)
+    # Old global bind mounts shadowed each application's own gtk.css.
+    # Remove only the exact six legacy permissions; keep unrelated overrides.
+    edit_theme_file(DATA / "flatpak/overrides/global", lambda s: clean_overrides(s, "global"))
+
+
+def run_rewaita_cli(theme, native):
     # Block Rewaita's optional browser access. Our separate userChrome installer
     # touches only visual assets in the selected Firefox profile.
     browser_paths = ("~/.waterfox", "~/snap/firefox/common/.mozilla/firefox",
@@ -422,13 +466,6 @@ def apply_rewaita(theme):
         print("  GNOME lacks native accent support. Using the theme color in Rewaita.")
     run("flatpak", "run", *env, *("--nofilesystem=" + p for p in browser_paths),
         "--nofilesystem=~/.local/share/themes", APP, f"--theme={theme.slug}")
-    # Some versions rewrite default preferences while starting the CLI.
-    write(prefs, json.dumps(current, indent=2) + "\n")
-    validate_rewaita(theme)
-    gtk_compat.apply(sys.modules[__name__], theme)
-    # Old global bind mounts shadowed each application's own gtk.css.
-    # Remove only the exact six legacy permissions; keep unrelated overrides.
-    edit_theme_file(DATA / "flatpak/overrides/global", lambda s: clean_overrides(s, "global"))
 
 
 def validate_rewaita(theme):
@@ -558,6 +595,33 @@ def apply_wallpaper(wallpaper):
     settings("org.gnome.desktop.background", {"picture-uri": uri, "picture-uri-dark": uri})
 
 
+def apply_window_buttons():
+    schema = "org.gnome.desktop.wm.preferences"
+    result = run("gsettings", "get", schema, "button-layout", capture=True, check=False)
+    if result.returncode or not result.stdout.strip():
+        return
+    layout = ast.literal_eval(result.stdout.strip())
+    sides = [list(filter(None, side.split(","))) for side in layout.split(":")]
+    if len(sides) != 2:
+        return
+    left, right = sides
+    missing = [key for key in ("minimize", "maximize") if key not in left + right]
+    if not missing:
+        return
+    if "close" in left:
+        left.extend(reversed(missing))
+    else:
+        index = right.index("close") if "close" in right else len(right)
+        right[index:index] = missing
+    updated = ":".join(",".join(side) for side in sides)
+    snapshot_dconf(WM_PREFS)
+    marker = STATE / "neon-haze-2049/window-buttons.json"
+    require_managed(marker, file_only=True)
+    original = run("dconf", "read", WM_PREFS + "button-layout", capture=True).stdout.strip()
+    if not settings(schema, {"button-layout": repr(updated)}):
+        write(marker, json.dumps({"original": original, "installed": repr(updated)}) + "\n")
+
+
 def apply_appearance(wallpaper, theme):
     c = read_json(theme.config / "appearance.json")
     snapshot_dconf("/org/gnome/desktop/interface/")
@@ -569,6 +633,7 @@ def apply_appearance(wallpaper, theme):
                for root in (DATA / "themes", HOME / ".themes", Path("/usr/share/themes"))):
         interface["gtk-theme"] = "'Adwaita-dark'"
     settings("org.gnome.desktop.interface", interface)
+    apply_window_buttons()
     cursor.apply(sys.modules[__name__], interface)
     apply_wallpaper(wallpaper)
     configure_ptyxis(c)
@@ -835,7 +900,7 @@ def reset_desktop():
     background = "/org/gnome/desktop/background/"
     terminal = "/org/gnome/Ptyxis/"
     shell = "/org/gnome/shell/"
-    for path in (interface, background, terminal, shell):
+    for path in (interface, background, terminal, shell, WM_PREFS):
         snapshot_dconf(path)
 
     managed = {e["uuid"] for e in read_json(CONFIG / "extensions.json")}
@@ -845,6 +910,17 @@ def reset_desktop():
         run("gsettings", "set", "org.gnome.shell", "enabled-extensions", repr(keep))
 
     keys = [interface + key for key in appearance["org.gnome.desktop.interface"]]
+    marker = STATE / "neon-haze-2049/window-buttons.json"
+    if marker.is_file():
+        require_managed(marker, file_only=True)
+        record = read_json(marker)
+        key = WM_PREFS + "button-layout"
+        if run("dconf", "read", key, capture=True).stdout.strip() == record["installed"]:
+            if record["original"]:
+                run("dconf", "write", key, record["original"])
+            else:
+                keys.append(key)
+        archive_theme_file(marker)
     keys += [background + key for key in ("picture-uri", "picture-uri-dark")]
     keys.append(shell + "extensions/user-theme/name")
     keys += [terminal + key for key in appearance["org.gnome.Ptyxis"]]
@@ -942,11 +1018,14 @@ def clean_gtk():
         archive_theme_file(palette)
     for label in labels:
         archive_theme_file(appdata / "dark" / label)
+        archive_theme_file(appdata / "themes/dark" / label)
     prefs = appdata / "prefs.json"
     if prefs.is_file() and not prefs.is_symlink():
         current = read_json(prefs)
-        if current.get("dark-theme") in labels:
-            current["dark-theme"] = "default"
+        selected = [key for key in ("dark-theme", "dark_theme") if current.get(key) in labels]
+        if selected:
+            for key in selected:
+                current[key] = "default"
             edit_theme_file(prefs, lambda _: json.dumps(current, indent=2) + "\n")
     for name in ("global", APP, "io.github.gillesdegottex.FMIT"):
         edit_theme_file(DATA / "flatpak/overrides" / name, lambda s, item=name: clean_overrides(s, item))

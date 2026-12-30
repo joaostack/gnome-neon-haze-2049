@@ -11,6 +11,42 @@ from test_install import installer as app
 
 
 class GnomeTests(unittest.TestCase):
+    def test_window_buttons_respect_layout_and_restore(self):
+        from scripts import snapshots
+        for before, after in [("appmenu:close", "appmenu:minimize,maximize,close"),
+                              ("close:appmenu", "close,maximize,minimize:appmenu"),
+                              (":minimize,close", ":minimize,maximize,close"),
+                              ("minimize:maximize,close", "minimize:maximize,close")]:
+            with (self.subTest(layout=before), tempfile.TemporaryDirectory() as temp,
+                  patch.multiple(app, HOME=Path(temp), STATE=Path(temp) / "state",
+                                 BACKUP=Path(temp) / "backup"),
+                  patch.object(app, "run") as run, patch.object(app, "settings", return_value=set()) as settings):
+                run.return_value = subprocess.CompletedProcess([], 0, repr(before))
+                app.apply_window_buttons()
+                if before == after:
+                    settings.assert_not_called()
+                    continue
+                settings.assert_called_once_with("org.gnome.desktop.wm.preferences",
+                                                 {"button-layout": repr(after)})
+                self.assertTrue((app.BACKUP / "dconf/org_gnome_desktop_wm_preferences.ini").is_file())
+                self.assertEqual(dict(snapshots.scopes())[app.WM_PREFS], {("/", "button-layout")})
+                run.return_value.stdout = repr(after)
+                app.apply_window_buttons()
+                self.assertEqual(settings.call_count, 1)
+                with patch.object(app, "enabled_extensions", return_value=[]):
+                    app.reset_desktop()
+                run.assert_any_call("dconf", "write", app.WM_PREFS + "button-layout", repr(before))
+
+    def test_locked_window_layout_reports_partial_result(self):
+        with (tempfile.TemporaryDirectory() as temp, patch.object(app, "STATE", Path(temp)),
+              patch.object(app, "run") as run, patch("sys.stderr", new=io.StringIO()),
+              app.theme_operation(no_backup=True) as skipped):
+            run.side_effect = [subprocess.CompletedProcess([], 0, s)
+                               for s in ("'appmenu:close'", "", "false")]
+            app.apply_window_buttons()
+            self.assertEqual(skipped, {"org.gnome.desktop.wm.preferences button-layout"})
+            self.assertFalse((app.STATE / "neon-haze-2049/window-buttons.json").exists())
+
     def test_first_snapshot_survives_repeated_loads(self):
         with tempfile.TemporaryDirectory() as temp, patch.object(app, "BACKUP", Path(temp)), \
                 patch.object(app, "run") as run:

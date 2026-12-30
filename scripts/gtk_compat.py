@@ -139,12 +139,31 @@ def css_folder(app, folder, content):
         changed(app, css, IMPORT + old)
 
 
+def apply_rewaita_css(app, theme):
+    """Keep existing GTK rules and persistent customizations on a local render."""
+    for version in ("3", "4"):
+        folder = app.CONF / f"gtk-{version}.0"
+        css = folder / "gtk.css"
+        app.require_managed(css, file_only=True)
+        old = css.read_text() if css.exists() else ""
+        # The local GTK3 palette already includes the compatibility aliases.
+        if version == "3":
+            old = old.replace(IMPORT, "")
+        modern = version == "4" and native_modern()
+        changed(app, folder / "rewaita.css", stylesheet(theme, modern=modern, widgets=not modern))
+        if not old.strip() and (folder / "gtk-persistant.css").is_file():
+            old = '@import url("gtk-persistant.css");\n' + old
+        if not re.search(r"""(?m)^\s*@import\s+(?:url\(\s*)?["']?rewaita\.css["']?\s*\)?\s*;""", old):
+            old = '@import url("rewaita.css");\n' + old
+        changed(app, css, old)
+
+
 def rc_block(text):
     return re.sub(r"(?ms)^" + re.escape(RC_BEGIN) + r"\n.*?^" +
                   re.escape(RC_END) + r"\n?", "", text)
 
 
-def apply(app, theme):
+def apply(app, theme, *, rendered=False):
     rc = app.HOME / ".gtkrc-2.0"
     rc_palette = app.CONF / "neon-haze-2049/gtk2.rc"
     app.require_managed(rc, file_only=True)
@@ -153,12 +172,11 @@ def apply(app, theme):
     prefix = rc_block(old)
     block = RC_BEGIN + "\ninclude " + json.dumps(str(rc_palette), ensure_ascii=False) + "\n" + RC_END + "\n"
     changed(app, rc, prefix + ("\n" if prefix and not prefix.endswith("\n") else "") + block)
-    # Rewaita remains authoritative on modern host GTK. The compatibility
-    # import supplies GTK3's historical underscore aliases and fallback nodes.
-    css_folder(app, app.CONF / "gtk-3.0", stylesheet(theme))
-    if not native_modern():
-        # GTK4 before 4.16 cannot parse Rewaita's CSS custom properties.
-        changed(app, app.CONF / "gtk-4.0/rewaita.css", stylesheet(theme))
+    if not rendered:
+        # Older Rewaita releases need aliases on GTK3 and a fallback on GTK4 < 4.16.
+        css_folder(app, app.CONF / "gtk-3.0", stylesheet(theme))
+        if not native_modern():
+            changed(app, app.CONF / "gtk-4.0/rewaita.css", stylesheet(theme))
     cache = {}
     for app_id, runtime in flatpaks(app):
         try:

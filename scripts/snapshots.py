@@ -50,6 +50,7 @@ def parse_ini(text):
 def scopes():
     appearance = app.read_json(app.CONFIG / "appearance.json")
     yield INTERFACE, {("/", k) for k in appearance["org.gnome.desktop.interface"]}
+    yield app.WM_PREFS, {("/", "button-layout")}
     yield BACKGROUND, {("/", "picture-uri"), ("/", "picture-uri-dark")}
     yield PTYXIS, {("/", k) for k in appearance["org.gnome.Ptyxis"]}
     yield SHELL, {("/", "enabled-extensions"), ("/", "disable-user-extensions")}

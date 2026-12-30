@@ -108,6 +108,15 @@ and Neovim, without installing shell tools. Run `doctor` to check dependencies
 and wallpaper files. It returns a nonzero exit status for missing prerequisites.
 Use `update` on a clean main branch to pull from origin with fast-forward only.
 
+Full installs and switches that include `desktop` add missing minimize and
+maximize buttons on the same side as close. Existing buttons stay in place.
+Uninstall restores the previous layout if you kept the one Neon applied.
+
+With Rewaita 1.1.9 and its newer preset layout, Neon saves the dark preset
+under `data/themes/dark` and renders the GTK 3 and 4 palettes directly.
+This avoids the old theme lookup in the 1.1.9 CLI. To retry a failed Violet
+Orbit switch, run `./neon apply violet --only desktop gtk` and restart affected apps.
+
 The CLI uses standard Python by default. With ImageMagick available, `preview`
 draws the wallpaper in a color terminal. Add `--open` to open the full photo.
 
