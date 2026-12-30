@@ -49,6 +49,39 @@ class GtkCompatibilityTests(unittest.TestCase):
                 self.assertFalse((sober / gtk.CSS_NAME).exists())
                 self.assertEqual((home / ".gtkrc-2.0").read_text(), "# my gtk2 settings\n")
 
+    def test_rewaita_and_other_flatpaks_when_gnome_colors_locked(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            home = Path(temporary)
+            conf = home / "config"
+            rewaita = home / ".var/app" / app.APP / "config/gtk-4.0"
+            other = home / ".var/app/org.vinegarhq.Sober/config/gtk-4.0"
+            rewaita.mkdir(parents=True)
+            (rewaita / "gtk.css").write_text("/* personal Rewaita CSS */\n")
+            result = subprocess.CompletedProcess([], 0,
+                f"{app.APP}\torg.gnome.Platform/x86_64/51\n"
+                "org.vinegarhq.Sober\torg.gnome.Platform/x86_64/51\n")
+            with (patch.multiple(app, HOME=home, CONF=conf, DATA=home / "data",
+                                 STATE=home / "state", BACKUP=home / "backup"),
+                  patch.object(app.shutil, "which", return_value="flatpak"),
+                  patch.object(app, "run", return_value=result),
+                  patch.object(app, "snapshot_dconf"),
+                  patch.object(app, "has_accent", return_value=True),
+                  patch.object(app, "settings", return_value={"accent-color"}),
+                  patch.object(gtk, "runtime_modern", return_value=True)):
+                app.apply_rewaita(app.Theme("classic"))
+                app.apply_rewaita(app.Theme("violet"))
+                for folder in (rewaita, other):
+                    self.assertIn("--accent-bg-color: #ba98ff;", (folder / gtk.CSS_NAME).read_text())
+                    self.assertEqual((folder / "gtk.css").read_text().count(gtk.IMPORT), 1)
+                    self.assertIn("@define-color accent_bg_color #ba98ff;",
+                                  (folder.parent / "gtk-3.0" / gtk.CSS_NAME).read_text())
+                self.assertIn("/* personal Rewaita CSS */", (rewaita / "gtk.css").read_text())
+                self.assertFalse((conf / "gtk-4.0/rewaita.css").exists())
+                self.assertFalse(any("override" in call.args for call in app.run.call_args_list))
+                gtk.clean(app)
+                self.assertEqual((rewaita / "gtk.css").read_text(), "/* personal Rewaita CSS */\n")
+                self.assertFalse((rewaita / gtk.CSS_NAME).exists())
+
     def test_legacy_runtime_and_redirects(self):
         with tempfile.TemporaryDirectory() as temporary:
             home = Path(temporary)

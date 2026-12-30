@@ -355,9 +355,11 @@ without a native accent setting, Rewaita uses the preset color for GTK.
 The GTK 3 fallback is Adwaita-dark. GTK2 uses a native gtkrc color palette;
 GTK4 before 4.16 uses named colors instead of CSS custom properties.
 Flatpaks have separate XDG config directories, so Neon writes a managed palette
-and import for each installed application rather than relying on host CSS
-permissions alone. Existing app CSS is preserved and remains able to override
-the palette. After installing a new Flatpak, or changing themes, run
+and import for each installed application (including Rewaita itself) rather
+than relying on host CSS permissions alone. Sandbox palettes are updated even
+if GNOME's host color settings are locked. Existing app CSS is preserved and
+remains able to override the palette. After installing a new Flatpak, or
+changing themes, run
 `./neon apply classic --only gtk` (replace `classic` with the selected theme).
 Restart affected apps; this styles native GTK dialogs and controls, not
 game-rendered or other non-GTK interfaces. If Ptyxis is absent, the palette is saved

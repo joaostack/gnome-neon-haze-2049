@@ -111,7 +111,7 @@ def flatpaks(app):
     seen = set()
     for line in result.stdout.splitlines():
         parts = line.split()
-        if parts and APP_ID.fullmatch(parts[0]) and parts[0] not in seen and parts[0] != app.APP:
+        if parts and APP_ID.fullmatch(parts[0]) and parts[0] not in seen:
             seen.add(parts[0])
             yield parts[0], parts[1] if len(parts) > 1 else ""
 
@@ -177,6 +177,11 @@ def apply(app, theme, *, rendered=False):
         css_folder(app, app.CONF / "gtk-3.0", stylesheet(theme))
         if not native_modern():
             changed(app, app.CONF / "gtk-4.0/rewaita.css", stylesheet(theme))
+    apply_flatpaks(app, theme)
+
+
+def apply_flatpaks(app, theme):
+    """Render each sandbox palette independently of native GNOME/Rewaita."""
     cache = {}
     for app_id, runtime in flatpaks(app):
         try:

@@ -420,7 +420,11 @@ def apply_rewaita(theme):
     keys = ("accent-color", "color-scheme") if native else ("color-scheme",)
     skipped = settings("org.gnome.desktop.interface", {k: interface[k] for k in keys})
     if skipped:
-        print("  Skipping Rewaita because its GNOME color settings could not be applied.")
+        print("  Skipping native Rewaita because its GNOME color settings could not be applied.")
+        # Flatpaks use their own XDG configuration and do not depend on GNOME
+        # granting permission to change the host accent or color scheme.
+        gtk_compat.apply_flatpaks(sys.modules[__name__], theme)
+        edit_theme_file(DATA / "flatpak/overrides/global", lambda s: clean_overrides(s, "global"))
         return
     for version in ("3", "4"):
         for name in GTK_FILES:

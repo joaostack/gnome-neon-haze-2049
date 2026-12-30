@@ -149,8 +149,11 @@ class GnomeTests(unittest.TestCase):
         error = subprocess.CalledProcessError(1, ["gsettings", "writable"], stderr="Missing key")
         with (patch.object(app, "BACKUP", None), patch.object(app, "has_accent", return_value=False),
               patch.object(app, "run", side_effect=error) as run, patch.object(app, "put") as put,
-              patch.object(app, "write") as write, patch("sys.stderr", new=io.StringIO()) as log):
+              patch.object(app, "write") as write,
+              patch.object(app.gtk_compat, "apply_flatpaks") as flatpaks,
+              patch.object(app, "edit_theme_file"), patch("sys.stderr", new=io.StringIO()) as log):
             app.apply_rewaita(app.Theme("classic"))
+        flatpaks.assert_called_once()
         self.assertIn("Missing key", log.getvalue())
         run.assert_called_once()
         put.assert_not_called()
